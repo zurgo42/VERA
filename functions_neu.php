@@ -246,10 +246,11 @@ function nur_aktuelles_jahr_bearbeitbar_oder_abbrechen(PDO $pdo, int $jahr): voi
  * 'redaktion' => true blendet den Punkt fuer Nicht-Redaktionsmitglieder aus.
  * 'nur_aktuelles_jahr' => true blendet ihn in einem vergangenen Jahr aus
  * (siehe nur_aktuelles_jahr_bearbeitbar_oder_abbrechen()) - fuer Punkte, die
- * ausschliesslich eine Aktion im laufenden Jahr sind (neuen Antrag stellen,
+ * ausschliesslich eine laufende Versammlung betreffen (neuen Antrag stellen,
  * Stimmungsbild zu offenen Antraegen abgeben, eine laufende Versammlung
- * beamen), anders als z.B. "Anträge zeigen/bearbeiten" oder "Kompaktliste",
- * die als Rueckblick auch fuer vergangene Jahre sinnvoll bleiben.
+ * beamen, Wahl-Information zu einer bevorstehenden Wahl), anders als z.B.
+ * "Anträge zeigen/bearbeiten" oder "Kompaktliste", die als Rueckblick auch
+ * fuer vergangene Jahre sinnvoll bleiben.
  */
 function get_nav_items(): array {
     return [
@@ -262,7 +263,7 @@ function get_nav_items(): array {
         'beamersteuerung'   => ['icon' => '📽️', 'label' => 'Beamersteuerung',          'redaktion' => false, 'beamersteuerung' => true, 'nur_aktuelles_jahr' => true],
         'unterlagen'        => ['icon' => '📁', 'label' => 'Unterlagen',               'redaktion' => false],
         'beschluesse'       => ['icon' => '📜', 'label' => 'MV-Beschluss-Sammlung',    'redaktion' => false],
-        'wahlinfo'          => ['icon' => '🗳️', 'label' => 'Wahl-Information',         'redaktion' => false],
+        'wahlinfo'          => ['icon' => '🗳️', 'label' => 'Wahl-Information',         'redaktion' => false, 'nur_aktuelles_jahr' => true],
         'einstellungen'     => ['icon' => '⚙️', 'label' => 'Jahr ändern',              'redaktion' => false],
         'admin'             => ['icon' => '🔐', 'label' => 'Admin-Funktionen',         'redaktion' => true],
     ];
