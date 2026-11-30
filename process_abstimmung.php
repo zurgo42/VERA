@@ -18,6 +18,7 @@ if (!$ist_redaktion) {
 }
 
 csrf_check();
+nur_aktuelles_jahr_bearbeitbar_oder_abbrechen($pdo, $jahr);
 
 if (($_POST['aktion'] ?? '') === 'stimmkarten_loeschen') {
     $anzahlVorher = vote_tokens_anzahl($pdo, $jahr);

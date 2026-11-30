@@ -17,6 +17,7 @@ if (!$ist_redaktion) {
 }
 
 csrf_check();
+nur_aktuelles_jahr_bearbeitbar_oder_abbrechen($pdo, $jahr);
 
 $aktion = $_POST['aktion'] ?? '';
 $kandidatenNamen = explode("\n", (string)($_POST['kandidaten'] ?? ''));
