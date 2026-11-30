@@ -110,6 +110,12 @@ if (($nav_items[$active_tab]['nur_aktuelles_jahr'] ?? false) && !$ist_aktuelles_
 // damit bestehende Installationen ohne diese Einstellung unveraendert
 // weiterlaufen.
 $abgeschaltete_tabs = array_filter(['beschluesse', 'wahlinfo'], fn($t) => ($config[$t . '_aktiv'] ?? '1') !== '1');
+// "Wahl-Information" zusaetzlich ausblenden, wenn fuer dieses Jahr noch gar
+// nichts hinterlegt ist (siehe tab_wahlinfo.php: dieselbe Bedingung dort fuer
+// die Links) - sonst fuehrt der Menuepunkt nur zu einer leeren Seite.
+if (!in_array('wahlinfo', $abgeschaltete_tabs, true) && empty($mvtexte['wahllink']) && empty($mvtexte['wahlinfo'])) {
+    $abgeschaltete_tabs[] = 'wahlinfo';
+}
 if (in_array($active_tab, $abgeschaltete_tabs, true)) {
     $active_tab = $standard_tab;
 }
