@@ -244,16 +244,22 @@ function nur_aktuelles_jahr_bearbeitbar_oder_abbrechen(PDO $pdo, int $jahr): voi
  * Definiert die Navigationspunkte der Neukonzeption an einer zentralen
  * Stelle, damit Menu und Tab-Routing nie auseinanderlaufen.
  * 'redaktion' => true blendet den Punkt fuer Nicht-Redaktionsmitglieder aus.
+ * 'nur_aktuelles_jahr' => true blendet ihn in einem vergangenen Jahr aus
+ * (siehe nur_aktuelles_jahr_bearbeitbar_oder_abbrechen()) - fuer Punkte, die
+ * ausschliesslich eine Aktion im laufenden Jahr sind (neuen Antrag stellen,
+ * Stimmungsbild zu offenen Antraegen abgeben, eine laufende Versammlung
+ * beamen), anders als z.B. "Anträge zeigen/bearbeiten" oder "Kompaktliste",
+ * die als Rueckblick auch fuer vergangene Jahre sinnvoll bleiben.
  */
 function get_nav_items(): array {
     return [
         'willkommen'        => ['icon' => '👋', 'label' => 'Willkommen',               'redaktion' => false],
         'tagesordnung'      => ['icon' => '📋', 'label' => 'Tagesordnung',            'redaktion' => false],
-        'antrag_stellen'    => ['icon' => '✍️', 'label' => 'Neuen Antrag stellen',     'redaktion' => false],
+        'antrag_stellen'    => ['icon' => '✍️', 'label' => 'Neuen Antrag stellen',     'redaktion' => false, 'nur_aktuelles_jahr' => true],
         'antrag_liste'      => ['icon' => '📄', 'label' => 'Anträge zeigen/bearbeiten','redaktion' => false],
-        'stimmungsbild'     => ['icon' => '🙋', 'label' => 'Stimmungsbild abgeben',    'redaktion' => false],
+        'stimmungsbild'     => ['icon' => '🙋', 'label' => 'Stimmungsbild abgeben',    'redaktion' => false, 'nur_aktuelles_jahr' => true],
         'kompaktliste'      => ['icon' => '📊', 'label' => 'Kompaktliste',             'redaktion' => false],
-        'beamersteuerung'   => ['icon' => '📽️', 'label' => 'Beamersteuerung',          'redaktion' => false, 'beamersteuerung' => true],
+        'beamersteuerung'   => ['icon' => '📽️', 'label' => 'Beamersteuerung',          'redaktion' => false, 'beamersteuerung' => true, 'nur_aktuelles_jahr' => true],
         'unterlagen'        => ['icon' => '📁', 'label' => 'Unterlagen',               'redaktion' => false],
         'beschluesse'       => ['icon' => '📜', 'label' => 'MV-Beschluss-Sammlung',    'redaktion' => false],
         'wahlinfo'          => ['icon' => '🗳️', 'label' => 'Wahl-Information',         'redaktion' => false],

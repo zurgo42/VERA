@@ -101,6 +101,9 @@ if ($nav_items[$active_tab]['redaktion'] && !$ist_redaktion) {
 if (($nav_items[$active_tab]['beamersteuerung'] ?? false) && !$ist_beamersteuerung_berechtigt) {
     $active_tab = $standard_tab; // kein Zugriff -> zurueck auf die Startseite
 }
+if (($nav_items[$active_tab]['nur_aktuelles_jahr'] ?? false) && !$ist_aktuelles_jahr) {
+    $active_tab = $standard_tab; // nur im aktuellen Jahr erreichbar, siehe get_nav_items()
+}
 
 // Manche Vereine nutzen MV-Beschluss-Sammlung/Wahl-Information nicht - per
 // Vereinsvorgabe ausschaltbar (siehe tab_vorgaben.php). Default '1' (an),
@@ -275,6 +278,7 @@ $favicon_pfad = trim($config['favicon_pfad'] ?? '');
     <?php foreach ($nav_items as $key => $item): ?>
         <?php if ($item['redaktion'] && !$ist_redaktion) continue; ?>
         <?php if (($item['beamersteuerung'] ?? false) && !$ist_beamersteuerung_berechtigt) continue; ?>
+        <?php if (($item['nur_aktuelles_jahr'] ?? false) && !$ist_aktuelles_jahr) continue; ?>
         <?php if (in_array($key, $abgeschaltete_tabs, true)) continue; ?>
         <?php if ($key === 'unterlagen'): ?>
             <a href="?tab=unterlagen" class="<?= $active_tab === 'unterlagen' ? 'active' : '' ?>"><?= $item['icon'] ?> Unterlagen <?= h((string)$jahr) ?></a>
