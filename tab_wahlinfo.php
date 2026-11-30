@@ -21,7 +21,15 @@ if (!empty($_SESSION['admin_fehler'])) {
 }
 
 $wahllink = $mvtexte['wahllink'] ?? null;
-$wahlinfo = $mvtexte['wahlinfo'] ?? null;
+$wahlinfo_link = $mvtexte['wahlinfo'] ?? null;
+// "Info & Kandidierende" erscheint erst, wenn die Kandidaturfrist verstrichen
+// ist (vorher steht ja noch nicht endgueltig fest, wer kandidiert - siehe
+// ist_kandidaturfrist_erreicht() in antraege_functions.php) und nur im
+// aktuellen Jahr (fuer ein vergangenes Jahr ist eine laufende Kandidatur
+// ohnehin gegenstandslos). $wahlinfo_link bleibt der rohe Wert, damit die
+// Meldung unten weiterhin korrekt zwischen "nichts hinterlegt" und "schon
+// hinterlegt, aber noch nicht an der Zeit" unterscheidet.
+$wahlinfo = $wahlinfo_link && $ist_aktuelles_jahr && ist_kandidaturfrist_erreicht($mvtexte) ? $wahlinfo_link : null;
 $wahltext = trim((string)($mvtexte['wahltext'] ?? ''));
 ?>
 <h2>Wahl-Information</h2>
@@ -46,8 +54,12 @@ $wahltext = trim((string)($mvtexte['wahltext'] ?? ''));
     </details>
 <?php endif; ?>
 
-<?php if (!$wahllink && !$wahlinfo): ?>
+<?php if (!$wahllink && !$wahlinfo_link): ?>
     <div class="info-box">Für <?= h((string)$jahr) ?> sind noch keine Wahl-Links hinterlegt.</div>
+<?php elseif (!$wahllink && !$wahlinfo && $ist_aktuelles_jahr): ?>
+    <div class="info-box">Die Kandidaturfrist für <?= h((string)$jahr) ?> ist noch nicht erreicht - der Link „Info und Kandidierende" erscheint hier automatisch, sobald sie verstrichen ist.</div>
+<?php elseif (!$wahllink && !$wahlinfo): ?>
+    <div class="info-box">Für <?= h((string)$jahr) ?> ist kein Link „Wahlverfahren" hinterlegt; „Info und Kandidierende" erscheint nur im aktuellen Jahr.</div>
 <?php else: ?>
     <div style="display:flex; gap:10px; flex-wrap:wrap;">
         <?php if ($wahllink): ?>

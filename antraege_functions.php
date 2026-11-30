@@ -333,6 +333,22 @@ function ist_antragsschluss_erreicht(?array $mvtexte): bool {
     return new DateTime() > $stichtag;
 }
 
+/**
+ * true, wenn die Kandidaturfrist (mvtexte.kandidaturfrist, Format TT.MM.JJJJ,
+ * siehe tab_termine.php) bereits verstrichen ist - steuert in tab_wahlinfo.php,
+ * ob der Link "Info und Kandidierende" schon erscheint (vorher stünden dort
+ * ja noch gar keine endgültigen Kandidierenden fest).
+ */
+function ist_kandidaturfrist_erreicht(?array $mvtexte): bool {
+    $datum = $mvtexte['kandidaturfrist'] ?? '';
+    $stichtag = DateTime::createFromFormat('d.m.Y', $datum);
+    if (!$stichtag) {
+        return false; // kein Datum hinterlegt -> noch nicht freigeben
+    }
+    $stichtag->setTime(23, 59, 59);
+    return new DateTime() > $stichtag;
+}
+
 /** Naechste freie, zweistellig gepolsterte Nummer fuer ein Praefix (z. B. S01, S02, ...). */
 function naechste_hauptantrag_nummer(PDO $pdo, int $jahr, string $praefix): string {
     $tabelle = antrag_tabelle($jahr);

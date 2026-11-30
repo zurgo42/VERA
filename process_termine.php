@@ -20,6 +20,7 @@ $antragsende = trim($_POST['antragsende'] ?? '');
 $unterstuetzungsende = trim($_POST['unterstuetzungsende'] ?? '');
 $wahllink = trim($_POST['wahllink'] ?? '');
 $wahlinfo = trim($_POST['wahlinfo'] ?? '');
+$kandidaturfrist = trim($_POST['kandidaturfrist'] ?? '');
 
 $stmt = $pdo->prepare('SELECT COUNT(*) AS n FROM mvtexte WHERE jahr = ?');
 $stmt->execute([$jahr]);
@@ -28,19 +29,20 @@ $existiert = (int)$stmt->fetch()['n'] > 0;
 $werte = [
     'mvdatum' => $mvdatum, 'mvbeginn' => $mvbeginn, 'mvort' => $mvort, 'antragsende' => $antragsende,
     'unterstuetzungsende' => $unterstuetzungsende, 'wahllink' => $wahllink, 'wahlinfo' => $wahlinfo,
+    'kandidaturfrist' => $kandidaturfrist,
 ];
 
 if ($existiert) {
     $stmt = $pdo->prepare(
-        'UPDATE mvtexte SET mvdatum = ?, mvbeginn = ?, mvort = ?, antragsende = ?, unterstuetzungsende = ?, wahllink = ?, wahlinfo = ? WHERE jahr = ?'
+        'UPDATE mvtexte SET mvdatum = ?, mvbeginn = ?, mvort = ?, antragsende = ?, unterstuetzungsende = ?, wahllink = ?, wahlinfo = ?, kandidaturfrist = ? WHERE jahr = ?'
     );
-    $stmt->execute([$mvdatum, $mvbeginn, $mvort, $antragsende, $unterstuetzungsende, $wahllink, $wahlinfo, $jahr]);
+    $stmt->execute([$mvdatum, $mvbeginn, $mvort, $antragsende, $unterstuetzungsende, $wahllink, $wahlinfo, $kandidaturfrist, $jahr]);
     $protokoll_sql = sql_update('mvtexte', $werte, ['jahr' => $jahr]);
 } else {
     $stmt = $pdo->prepare(
-        'INSERT INTO mvtexte (jahr, mvdatum, mvbeginn, mvort, antragsende, unterstuetzungsende, wahllink, wahlinfo) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        'INSERT INTO mvtexte (jahr, mvdatum, mvbeginn, mvort, antragsende, unterstuetzungsende, wahllink, wahlinfo, kandidaturfrist) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
-    $stmt->execute([$jahr, $mvdatum, $mvbeginn, $mvort, $antragsende, $unterstuetzungsende, $wahllink, $wahlinfo]);
+    $stmt->execute([$jahr, $mvdatum, $mvbeginn, $mvort, $antragsende, $unterstuetzungsende, $wahllink, $wahlinfo, $kandidaturfrist]);
     $protokoll_sql = sql_insert('mvtexte', array_merge(['jahr' => $jahr], $werte));
 }
 
