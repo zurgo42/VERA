@@ -92,7 +92,7 @@ switch ($aktion) {
         }
         $redirect = '?tab=antrag_liste&id=' . $antrag_id;
 
-        if (!hauptantrag_darf_bearbeiten($antrag_alt, $mitglied, $ist_redaktion, $mvtexte)) {
+        if (!hauptantrag_darf_bearbeiten($antrag_alt, $mitglied, $ist_redaktion, $mvtexte, $ist_aktuelles_jahr)) {
             $_SESSION['admin_fehler'] = 'Dieser Antrag kann nicht (mehr) bearbeitet werden - der Antragsschluss ist erreicht.';
             break;
         }
@@ -163,7 +163,7 @@ switch ($aktion) {
         $redirect = '?tab=antrag_liste&id=' . $antrag_id;
 
         $config = get_config($pdo);
-        if (!hauptantrag_darf_zurueckziehen($antrag_alt, $mitglied, $ist_redaktion, $mvtexte, $config)) {
+        if (!hauptantrag_darf_zurueckziehen($antrag_alt, $mitglied, $ist_redaktion, $mvtexte, $config, $ist_aktuelles_jahr)) {
             $_SESSION['admin_fehler'] = 'Dieser Antrag kann nicht (mehr) zurückgezogen werden.';
             break;
         }
@@ -186,7 +186,7 @@ switch ($aktion) {
         }
         $redirect = '?tab=antrag_liste' . ($antrag_alt['Zu'] ? '&id=' . $antrag_alt['Zu'] : '');
 
-        if (!folgeantrag_darf_verwalten($antrag_alt, $mitglied, $ist_redaktion)) {
+        if (!folgeantrag_darf_verwalten($antrag_alt, $mitglied, $ist_redaktion, $ist_aktuelles_jahr)) {
             $_SESSION['admin_fehler'] = 'Dieser Antrag kann nicht (mehr) bearbeitet werden.';
             break;
         }
@@ -240,7 +240,7 @@ switch ($aktion) {
         }
         $redirect = '?tab=antrag_liste' . ($antrag_alt['Zu'] ? '&id=' . $antrag_alt['Zu'] : '');
 
-        if (!folgeantrag_darf_verwalten($antrag_alt, $mitglied, $ist_redaktion)) {
+        if (!folgeantrag_darf_verwalten($antrag_alt, $mitglied, $ist_redaktion, $ist_aktuelles_jahr)) {
             $_SESSION['admin_fehler'] = 'Dieser Antrag kann nicht (mehr) zurückgezogen werden.';
             break;
         }

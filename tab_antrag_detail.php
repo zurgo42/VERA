@@ -34,8 +34,8 @@ $frist_datum_text = unterstuetzungsfrist_datum_text($mvtexte, $config);
 $eigene_beteiligung = $mitglied ? get_eigene_beteiligung($pdo, $jahr, $id, $mitglied['MNr']) : null;
 
 $ist_antragsteller = $mitglied && $mitglied['MNr'] === $antrag['Ast'];
-$darf_bearbeiten = ($ist_antragsteller || $ist_redaktion) && hauptantrag_darf_bearbeiten($antrag, $mitglied, $ist_redaktion, $mvtexte);
-$darf_zurueckziehen = ($ist_antragsteller || $ist_redaktion) && hauptantrag_darf_zurueckziehen($antrag, $mitglied, $ist_redaktion, $mvtexte, $config);
+$darf_bearbeiten = ($ist_antragsteller || $ist_redaktion) && hauptantrag_darf_bearbeiten($antrag, $mitglied, $ist_redaktion, $mvtexte, $ist_aktuelles_jahr);
+$darf_zurueckziehen = ($ist_antragsteller || $ist_redaktion) && hauptantrag_darf_zurueckziehen($antrag, $mitglied, $ist_redaktion, $mvtexte, $config, $ist_aktuelles_jahr);
 // Ist per Vereinsvorgabe (rueckzug_nur_bis_antragsschluss) der Rückzug nach
 // Antragsschluss gesperrt, soll für normale Antragsteller:innen (nicht die
 // Redaktion, die jederzeit darf) gar kein Hinweis mehr auf das Zurückziehen
@@ -219,7 +219,7 @@ $uebernommene_aenderungsantraege = $ist_redaktion ? get_uebernommene_aenderungsa
     </p>
 <?php endif; ?>
 
-<?php if ($mitglied && !$abgestimmt): ?>
+<?php if ($mitglied && !$abgestimmt && $ist_aktuelles_jahr): ?>
     <div class="top-item">
         <h3 style="margin-top:0;"><?= $ist_redaktion ? 'Beteiligung an diesem Antrag' : 'Deine Beteiligung an diesem Antrag' ?></h3>
         <form method="post">
@@ -300,7 +300,7 @@ $uebernommene_aenderungsantraege = $ist_redaktion ? get_uebernommene_aenderungsa
     <?php endif; ?>
 <?php endif; ?>
 
-<?php render_votum_block($pdo, $jahr, $antrag, $mitglied, $ist_redaktion, $frist_abgelaufen); ?>
+<?php render_votum_block($pdo, $jahr, $antrag, $mitglied, $ist_redaktion, $frist_abgelaufen, $ist_aktuelles_jahr); ?>
 
 <?php if ($folgeantraege): ?>
     <h3>Änderungs- und Verfahrensanträge zu diesem Antrag</h3>
@@ -322,7 +322,7 @@ $uebernommene_aenderungsantraege = $ist_redaktion ? get_uebernommene_aenderungsa
                     <div style="margin-top:6px; font-size:12.5px; color:var(--danger); font-weight:600;">Der Antragsteller hat diesen Antrag übernommen</div>
                 <?php endif; ?>
 
-                <?php if ((int)$f['Art'] === ANTRAG_ART_AENDERUNG && $ist_antragsteller && !$abgestimmt && !antrag_wurde_abgestimmt($f) && empty($f['Uebernommen'])): ?>
+                <?php if ((int)$f['Art'] === ANTRAG_ART_AENDERUNG && $ist_antragsteller && !$abgestimmt && !antrag_wurde_abgestimmt($f) && empty($f['Uebernommen']) && $ist_aktuelles_jahr): ?>
                     <form method="post" style="margin-top:8px; padding-top:8px; border-top:1px dotted var(--border-color);" onsubmit="return confirm('Bist du sicher?');">
                         <?= csrf_field() ?>
                         <input type="hidden" name="aktion" value="aenderungsantrag_uebernehmen">
@@ -335,7 +335,7 @@ $uebernommene_aenderungsantraege = $ist_redaktion ? get_uebernommene_aenderungsa
                     </form>
                 <?php endif; ?>
 
-                <?php if (folgeantrag_darf_verwalten($f, $mitglied, $ist_redaktion)): ?>
+                <?php if (folgeantrag_darf_verwalten($f, $mitglied, $ist_redaktion, $ist_aktuelles_jahr)): ?>
                     <div style="margin-top:8px; padding-top:8px; border-top:1px dotted var(--border-color); display:flex; gap:14px; flex-wrap:wrap; align-items:baseline;" class="<?= $ist_redaktion ? 'mv-redaktion-aktiv' : '' ?>">
                         <details style="flex:1 1 100%;">
                             <summary style="cursor:pointer; color:var(--primary); font-size:12.5px; font-weight:600;">✏️ Bearbeiten</summary>
@@ -385,13 +385,13 @@ $uebernommene_aenderungsantraege = $ist_redaktion ? get_uebernommene_aenderungsa
                     </div>
                 <?php endif; ?>
 
-                <?php render_votum_block($pdo, $jahr, $f, $mitglied, $ist_redaktion, $frist_abgelaufen); ?>
+                <?php render_votum_block($pdo, $jahr, $f, $mitglied, $ist_redaktion, $frist_abgelaufen, $ist_aktuelles_jahr); ?>
             </div>
         <?php endforeach; ?>
     </div>
 <?php endif; ?>
 
-<?php if ($uebernommene_aenderungsantraege): ?>
+<?php if ($uebernommene_aenderungsantraege && $ist_aktuelles_jahr): ?>
     <?php foreach ($uebernommene_aenderungsantraege as $u): ?>
         <div class="top-item" style="border-left:3px solid var(--danger);">
             <h3 style="margin-top:0;">Übernahme eines Änderungsantrags: <?= h($u['Nr']) ?></h3>
@@ -430,7 +430,7 @@ $uebernommene_aenderungsantraege = $ist_redaktion ? get_uebernommene_aenderungsa
     <?php endforeach; ?>
 <?php endif; ?>
 
-<?php if (!$abgestimmt && $mitglied): ?>
+<?php if (!$abgestimmt && $mitglied && $ist_aktuelles_jahr): ?>
     <details style="margin-top:20px;">
         <summary style="cursor:pointer; font-weight:600; color:var(--primary);">➕ Änderungsantrag zum Antrag <?= h($antrag['Nr']) ?> stellen</summary>
         <form method="post" style="margin-top:12px;">

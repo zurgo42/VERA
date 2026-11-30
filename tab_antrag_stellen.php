@@ -45,7 +45,9 @@ $deadline_erreicht = ist_antragsschluss_erreicht($mvtexte);
     <p style="color:var(--text-secondary); font-size:13.5px;">Du hast <?= $anzahl_gestellt ?> von <?= $limit ?> möglichen Hauptanträgen gestellt.</p>
 <?php endif; ?>
 
-<?php if (!$ist_redaktion && $anzahl_gestellt >= $limit): ?>
+<?php if (!$ist_aktuelles_jahr): ?>
+    <div class="info-box">Du betrachtest nicht das aktuelle Jahr - hier sind keine neuen Anträge möglich.</div>
+<?php elseif (!$ist_redaktion && $anzahl_gestellt >= $limit): ?>
     <div class="info-box">Dein Kontingent an Hauptanträgen ist ausgeschöpft.</div>
 <?php elseif ($deadline_erreicht): ?>
     <div class="info-box">Der Antragsschluss (<?= h($mvtexte['antragsende'] ?? '') ?>) ist erreicht — neue Hauptanträge sind nicht mehr möglich.</div>

@@ -180,10 +180,10 @@ function antrag_wurde_abgestimmt(array $antrag): bool {
  * zurückziehen? Anders als beim Hauptantrag gilt hier keine Frist -
  * Antragsteller:in UND Redaktion duerfen jederzeit, solange ueber den
  * (Folge-)Antrag noch nicht abgestimmt wurde bzw. er nicht bereits
- * zurueckgezogen ist.
+ * zurueckgezogen ist. $ist_aktuelles_jahr: siehe hauptantrag_darf_bearbeiten().
  */
-function folgeantrag_darf_verwalten(array $antrag, ?array $mitglied, bool $ist_redaktion): bool {
-    if (antrag_wurde_abgestimmt($antrag)) {
+function folgeantrag_darf_verwalten(array $antrag, ?array $mitglied, bool $ist_redaktion, bool $ist_aktuelles_jahr): bool {
+    if (!$ist_aktuelles_jahr || antrag_wurde_abgestimmt($antrag)) {
         return false;
     }
     if ($ist_redaktion) {
@@ -195,10 +195,15 @@ function folgeantrag_darf_verwalten(array $antrag, ?array $mitglied, bool $ist_r
 /**
  * Darf $mitglied den Hauptantrag $antrag bearbeiten (Kernprozess 04)?
  * Redaktion darf jederzeit (solange nicht abgestimmt/zurückgezogen),
- * die/der Antragsteller:in nur bis zum Antragsschluss.
+ * die/der Antragsteller:in nur bis zum Antragsschluss. $ist_aktuelles_jahr
+ * (siehe index.php: get_aktuelles_jahr()) sperrt zusaetzlich, unabhaengig
+ * von allem anderen - Bearbeitungen sind nur im aktuellen (neuesten) Jahr
+ * erlaubt, auch fuer die Redaktion, damit niemand ein vergangenes, bereits
+ * abgeschlossenes Jahr veraendert, nur weil es per Jahresauswahl gerade
+ * angezeigt wird.
  */
-function hauptantrag_darf_bearbeiten(array $antrag, ?array $mitglied, bool $ist_redaktion, ?array $mvtexte): bool {
-    if (antrag_wurde_abgestimmt($antrag)) {
+function hauptantrag_darf_bearbeiten(array $antrag, ?array $mitglied, bool $ist_redaktion, ?array $mvtexte, bool $ist_aktuelles_jahr): bool {
+    if (!$ist_aktuelles_jahr || antrag_wurde_abgestimmt($antrag)) {
         return false;
     }
     if ($ist_redaktion) {
@@ -214,10 +219,11 @@ function hauptantrag_darf_bearbeiten(array $antrag, ?array $mitglied, bool $ist_
  * Darf $mitglied den Hauptantrag $antrag zurückziehen? Redaktion darf
  * jederzeit, die/der Antragsteller:in je nach Vereinsvorgabe
  * (rueckzug_nur_bis_antragsschluss) nur bis zum Antragsschluss oder
- * jederzeit bis zur eigenen Abstimmung.
+ * jederzeit bis zur eigenen Abstimmung. $ist_aktuelles_jahr: siehe
+ * hauptantrag_darf_bearbeiten().
  */
-function hauptantrag_darf_zurueckziehen(array $antrag, ?array $mitglied, bool $ist_redaktion, ?array $mvtexte, array $config): bool {
-    if (antrag_wurde_abgestimmt($antrag)) {
+function hauptantrag_darf_zurueckziehen(array $antrag, ?array $mitglied, bool $ist_redaktion, ?array $mvtexte, array $config, bool $ist_aktuelles_jahr): bool {
+    if (!$ist_aktuelles_jahr || antrag_wurde_abgestimmt($antrag)) {
         return false;
     }
     if ($ist_redaktion) {

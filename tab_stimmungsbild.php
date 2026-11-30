@@ -29,7 +29,8 @@ if (!empty($_SESSION['admin_fehler'])) {
 }
 
 $schluessel = $mitglied['Schluessel'] ?? '';
-$darf_teilnehmen = $mitglied && $schluessel !== '';
+$hat_schluessel = $mitglied && $schluessel !== '';
+$darf_teilnehmen = $hat_schluessel && $ist_aktuelles_jahr;
 
 $config = get_config($pdo);
 $frist_abgelaufen = ist_unterstuetzungsfrist_abgelaufen($mvtexte, $config);
@@ -49,7 +50,7 @@ $hauptantraege = array_filter(
     Nicht ausgefüllte Anträge werden dabei übersprungen - du kannst also auch nur einen Teil abgeben und den Rest später nachholen.
 </p>
 
-<?php if (!$darf_teilnehmen): ?>
+<?php if (!$hat_schluessel): ?>
     <div class="info-box" style="border-left-color:var(--danger); color:var(--danger);">
         Für dein Konto liegt derzeit kein Stimmungsbild-Schlüssel vor - bitte wende dich an die Versammlungsleitung.
     </div>

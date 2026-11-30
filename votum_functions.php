@@ -359,15 +359,17 @@ function render_votum_felder(array $summe_wichtig, array $summe_votum, ?array $e
  * $ist_redaktion und $unterstuetzungsfrist_abgelaufen werden fuer die
  * Sichtbarkeits-Regeln der Ergebnisse gebraucht (siehe
  * stimmungsbild_platzhalter()) - das eigene Abstimmen ist davon unberührt.
+ * $ist_aktuelles_jahr sperrt die Stimmabgabe zusaetzlich, unabhaengig von
+ * allem anderen - siehe hauptantrag_darf_bearbeiten() in antraege_functions.php.
  */
-function render_votum_block(PDO $pdo, int $jahr, array $antrag, ?array $mitglied, bool $ist_redaktion, bool $unterstuetzungsfrist_abgelaufen): void {
+function render_votum_block(PDO $pdo, int $jahr, array $antrag, ?array $mitglied, bool $ist_redaktion, bool $unterstuetzungsfrist_abgelaufen, bool $ist_aktuelles_jahr): void {
     $antrag_id = (int)$antrag['ID'];
     $summe_wichtig = get_votum_wichtig_summe($pdo, $jahr, $antrag_id);
     $summe_votum = get_votum_summe($pdo, $jahr, $antrag_id);
     $schluessel = $mitglied['Schluessel'] ?? '';
     $eigenes = ($mitglied && $schluessel !== '') ? get_eigenes_votum($pdo, $jahr, $antrag_id, $schluessel) : null;
     $abgestimmt = antrag_wurde_abgestimmt($antrag);
-    $darf_abstimmen = $mitglied && $schluessel !== '' && !$abgestimmt;
+    $darf_abstimmen = $ist_aktuelles_jahr && $mitglied && $schluessel !== '' && !$abgestimmt;
     $config = get_config($pdo);
     $platzhalter = stimmungsbild_platzhalter($pdo, $jahr, $antrag_id, $ist_redaktion, $unterstuetzungsfrist_abgelaufen, $eigenes !== null, $config);
     ?>
