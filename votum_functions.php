@@ -346,6 +346,35 @@ function render_votum_felder(array $summe_wichtig, array $summe_votum, ?array $e
 }
 
 /**
+ * Kompakte Symbolanzeige der eigenen Beteiligung an einem Antrag, fuer
+ * Listenansichten (Stimmungsbild-Uebersicht, Kompaktliste, Antragsliste) -
+ * Haekchen fuer eine aktive Unterstuetzung, dazu die Wichtigkeit-/
+ * Meinung-Emoji, falls das eigene Votum schon abgegeben wurde. Leer statt
+ * Platzhalter, solange (noch) nichts davon zutrifft - $eigene_beteiligung
+ * (siehe get_eigene_beteiligung()) und $eigenes (siehe get_eigenes_votum())
+ * duerfen dafuer auch null sein (nicht angemeldet/kein Schluessel/noch
+ * nichts abgegeben).
+ */
+function eigene_beteiligung_symbole(?array $eigene_beteiligung, ?array $eigenes): string
+{
+    $teile = [];
+    if (!empty($eigene_beteiligung['unterstuetzer'])) {
+        $teile[] = '<span class="votum-emoji" title="Du unterstützt diesen Antrag">✅</span>';
+    }
+    if ($eigenes) {
+        $wichtig = VOTUM_WICHTIGKEIT[(int)$eigenes['Wichtig']]['emoji'] ?? '';
+        $meinung = VOTUM_ZUSTIMMUNG[(int)$eigenes['Votum']]['emoji'] ?? '';
+        if ($wichtig !== '') {
+            $teile[] = '<span class="votum-emoji" title="Deine Wichtigkeit">' . $wichtig . '</span>';
+        }
+        if ($meinung !== '') {
+            $teile[] = '<span class="votum-emoji" title="Deine Meinung">' . $meinung . '</span>';
+        }
+    }
+    return $teile ? '<span style="white-space:nowrap; margin-left:6px;">' . implode(' ', $teile) . '</span>' : '';
+}
+
+/**
  * Rendert das Stimmungsbild-Widget fuer einen einzelnen Antrag - wieder-
  * verwendet fuer den Hauptantrag selbst und fuer jeden einzelnen
  * Änderungs-/Verfahrensantrag (Kernprozess 06 gilt für Haupt- und

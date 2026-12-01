@@ -122,9 +122,15 @@ $schluessel_sb = $mitglied['Schluessel'] ?? '';
 <?php else: ?>
     <div class="top-list">
         <?php foreach ($quorum_antraege as $a): ?>
+            <?php
+            $antrag_id = (int)$a['ID'];
+            $mitantragsteller_namen = implode(', ', array_map(fn($m) => trim($m['Vorname'] . ' ' . $m['Name']), get_mitantragsteller($pdo, $jahr, $antrag_id)));
+            $eigene_beteiligung = $mitglied ? get_eigene_beteiligung($pdo, $jahr, $antrag_id, $mitglied['MNr']) : null;
+            $eigenes = $schluessel_sb !== '' ? get_eigenes_votum($pdo, $jahr, $antrag_id, $schluessel_sb) : null;
+            ?>
             <div class="top-row" style="display:block; padding:10px 12px; background:#fdeaea; border-left:3px solid var(--danger);">
-                <?php $mitantragsteller_namen = implode(', ', array_map(fn($m) => trim($m['Vorname'] . ' ' . $m['Name']), get_mitantragsteller($pdo, $jahr, (int)$a['ID']))); ?>
                 <strong><?= h($a['Nr']) ?>&nbsp;&nbsp;<?= h($a['Titeltext']) ?></strong>
+                <?= eigene_beteiligung_symbole($eigene_beteiligung, $eigenes) ?>
                 <div style="font-size:12px; color:var(--text-muted);">von <?= h(antragsteller_name($a)) ?><?= $mitantragsteller_namen !== '' ? ', ' . h($mitantragsteller_namen) : '' ?></div>
                 <p style="color:var(--danger); font-weight:600; font-size:13px; margin:6px 0 0;">
                     Dieser Antrag hat die notwendige Unterstützung nicht erreicht und wird daher nicht behandelt.
@@ -133,8 +139,11 @@ $schluessel_sb = $mitglied['Schluessel'] ?? '';
         <?php endforeach; ?>
         <?php foreach ($hauptantraege as $a): ?>
             <?php
+            $antrag_id = (int)$a['ID'];
             $gem = $a['Gem'] !== null ? (int)$a['Gem'] : null;
-            $mitantragsteller_namen = implode(', ', array_map(fn($m) => trim($m['Vorname'] . ' ' . $m['Name']), get_mitantragsteller($pdo, $jahr, (int)$a['ID'])));
+            $mitantragsteller_namen = implode(', ', array_map(fn($m) => trim($m['Vorname'] . ' ' . $m['Name']), get_mitantragsteller($pdo, $jahr, $antrag_id)));
+            $eigene_beteiligung = $mitglied ? get_eigene_beteiligung($pdo, $jahr, $antrag_id, $mitglied['MNr']) : null;
+            $eigenes = $schluessel_sb !== '' ? get_eigenes_votum($pdo, $jahr, $antrag_id, $schluessel_sb) : null;
             ?>
             <div class="top-row" style="display:block; padding:10px 12px;<?= $gem !== null ? ' background:var(--bg-tertiary);' : '' ?>">
                 <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:baseline;">
@@ -143,6 +152,7 @@ $schluessel_sb = $mitglied['Schluessel'] ?? '';
                         <?php if ($gem !== null): ?>
                             <span class="badge" style="margin-left:6px;">Gruppe <?= $gem ?></span>
                         <?php endif; ?>
+                        <?= eigene_beteiligung_symbole($eigene_beteiligung, $eigenes) ?>
                     </span>
                 </div>
                 <div style="font-size:12px; color:var(--text-muted);">von <?= h(antragsteller_name($a)) ?><?= $mitantragsteller_namen !== '' ? ', ' . h($mitantragsteller_namen) : '' ?></div>

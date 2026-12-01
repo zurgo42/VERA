@@ -12,6 +12,7 @@
 
 require_once __DIR__ . '/antraege_functions.php';
 require_once __DIR__ . '/unterstuetzung_functions.php';
+require_once __DIR__ . '/votum_functions.php';
 
 if (!empty($_SESSION['admin_erfolg'])) {
     echo '<div class="info-box">' . h($_SESSION['admin_erfolg']) . '</div>';
@@ -30,6 +31,7 @@ if ($id > 0) {
 
 $sortierung = antrag_sortierung_aktuell();
 $hauptantraege = get_hauptantraege_mit_antragsteller($pdo, $jahr, $sortierung);
+$schluessel = $mitglied['Schluessel'] ?? '';
 ?>
 
 <h2>Anträge zeigen/bearbeiten</h2>
@@ -49,10 +51,16 @@ $hauptantraege = get_hauptantraege_mit_antragsteller($pdo, $jahr, $sortierung);
 <?php else: ?>
     <div class="top-list">
         <?php foreach ($hauptantraege as $a): ?>
-            <?php $anzahl_mitantragsteller = count(get_mitantragsteller($pdo, $jahr, (int)$a['ID'])); ?>
-            <a href="?tab=antrag_liste&id=<?= (int)$a['ID'] ?>" class="top-row" style="text-decoration:none; color:inherit; flex-wrap:wrap;">
+            <?php
+            $antrag_id = (int)$a['ID'];
+            $anzahl_mitantragsteller = count(get_mitantragsteller($pdo, $jahr, $antrag_id));
+            $eigene_beteiligung = $mitglied ? get_eigene_beteiligung($pdo, $jahr, $antrag_id, $mitglied['MNr']) : null;
+            $eigenes = $schluessel !== '' ? get_eigenes_votum($pdo, $jahr, $antrag_id, $schluessel) : null;
+            ?>
+            <a href="?tab=antrag_liste&id=<?= $antrag_id ?>" class="top-row" style="text-decoration:none; color:inherit; flex-wrap:wrap;">
                 <span class="top-nr"><?= h($a['Nr']) ?></span>
                 <span class="top-title"><?= h($a['Titeltext']) ?></span>
+                <?= eigene_beteiligung_symbole($eigene_beteiligung, $eigenes) ?>
                 <span style="font-size:12px; color:var(--text-muted); flex:none;">
                     <?= h(antragsteller_name($a)) ?><?= $anzahl_mitantragsteller > 0 ? ' +' . $anzahl_mitantragsteller : '' ?>
                 </span>
