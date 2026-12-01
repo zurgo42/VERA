@@ -154,6 +154,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $active_tab === 'unterlagen' && $is
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($active_tab, ['willkommen', 'wahlinfo'], true) && $ist_redaktion
     && isset($_POST['feld']) && is_file(__DIR__ . '/process_mvtext.php')) {
     require __DIR__ . '/process_mvtext.php';
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && $active_tab === 'wahlinfo' && $ist_redaktion
+    && is_file(__DIR__ . '/process_wahlinfo.php')) {
+    require __DIR__ . '/process_wahlinfo.php';
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $active_tab === 'kompaktliste' && $ist_redaktion

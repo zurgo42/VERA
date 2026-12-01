@@ -22,15 +22,14 @@ if (!empty($_SESSION['admin_fehler'])) {
 
 $wahllink = $mvtexte['wahllink'] ?? null;
 $wahlinfo_link = $mvtexte['wahlinfo'] ?? null;
-// "Info & Kandidierende" erscheint erst, wenn die Redaktion das manuell
-// freigibt (Checkbox "wahlinfo_freigegeben" unter Admin > Termine) - bewusst
-// kein Datum, da erst feststehen muss, dass die Kandidaturen bekannt und
-// deren Informationen freigegeben sind, und das organisatorisch
-// unterschiedlich lange dauern kann - und nur im aktuellen Jahr (fuer ein
-// vergangenes Jahr ist eine laufende Kandidatur ohnehin gegenstandslos).
-// $wahlinfo_link bleibt der rohe Wert, damit die Meldung unten weiterhin
-// korrekt zwischen "nichts hinterlegt" und "schon hinterlegt, aber noch
-// nicht freigegeben" unterscheidet.
+// "Info & Kandidierende" erscheint erst, wenn die Redaktion das weiter unten
+// per Checkbox manuell freigibt (mvtexte.wahlinfo_freigegeben, siehe
+// process_wahlinfo.php) - bewusst kein Datum, da erst feststehen muss, dass
+// die Kandidaturen bekannt und deren Informationen freigegeben sind, und das
+// organisatorisch unterschiedlich lange dauern kann - und nur im aktuellen
+// Jahr (fuer ein vergangenes Jahr ist eine laufende Kandidatur ohnehin
+// gegenstandslos). $wahlinfo_link bleibt der rohe Wert, damit die Redaktion
+// die Checkbox auch sieht, bevor sie sie zum ersten Mal anhakt.
 $wahlinfo_freigegeben = (int)($mvtexte['wahlinfo_freigegeben'] ?? 0) === 1;
 $wahlinfo = $wahlinfo_link && $ist_aktuelles_jahr && $wahlinfo_freigegeben ? $wahlinfo_link : null;
 $wahltext = trim((string)($mvtexte['wahltext'] ?? ''));
@@ -57,19 +56,31 @@ $wahltext = trim((string)($mvtexte['wahltext'] ?? ''));
     </details>
 <?php endif; ?>
 
-<?php if (!$wahllink && !$wahlinfo_link): ?>
-    <div class="info-box">Für <?= h((string)$jahr) ?> sind noch keine Wahl-Links hinterlegt.</div>
-<?php elseif (!$wahllink && !$wahlinfo && $ist_aktuelles_jahr): ?>
-    <div class="info-box">Der Link „Info und Kandidierende" für <?= h((string)$jahr) ?> ist noch nicht freigegeben (siehe Admin &gt; Termine).</div>
-<?php elseif (!$wahllink && !$wahlinfo): ?>
-    <div class="info-box">Für <?= h((string)$jahr) ?> ist kein Link „Wahlverfahren" hinterlegt; „Info und Kandidierende" erscheint nur im aktuellen Jahr.</div>
-<?php else: ?>
-    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+<?php
+// Admin-Umschalter steht bewusst direkt hier, neben dem Button "Wahlverfahren"
+// (nicht unter Admin > Termine, wo ihn niemand vermuten würde) - sachlich
+// gehört die Freigabe-Entscheidung zur Wahl-Info-Seite selbst.
+$zeige_umschalter = $ist_redaktion && $wahlinfo_link && $ist_aktuelles_jahr;
+?>
+<?php if ($wahllink || $wahlinfo || $zeige_umschalter): ?>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:8px;">
         <?php if ($wahllink): ?>
             <a class="btn" href="<?= h($wahllink) ?>" target="_blank" rel="noopener">Wahlverfahren</a>
         <?php endif; ?>
         <?php if ($wahlinfo): ?>
             <a class="btn" href="<?= h($wahlinfo) ?>" target="_blank" rel="noopener">Info und Kandidierende</a>
         <?php endif; ?>
+        <?php if ($zeige_umschalter): ?>
+            <form method="post" style="margin:0;">
+                <?= csrf_field() ?>
+                <label style="font-weight:400; font-size:13px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                    <input type="checkbox" name="wahlinfo_freigegeben" <?= $wahlinfo_freigegeben ? 'checked' : '' ?> onchange="this.form.submit()">
+                    „Info und Kandidierende" einblenden
+                </label>
+            </form>
+        <?php endif; ?>
     </div>
+<?php endif; ?>
+<?php if (!$wahllink && !$wahlinfo && !$zeige_umschalter): ?>
+    <div class="info-box">Für <?= h((string)$jahr) ?> sind noch keine Wahl-Links hinterlegt.</div>
 <?php endif; ?>
