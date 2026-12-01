@@ -430,17 +430,29 @@ function forum_thema_url(array $config, string $slug): ?string {
  * War Forumlink bei diesem Antrag noch nicht gesetzt (z. B. bei Anträgen aus
  * der Zeit vor der Slug-Generierung beim Einreichen), wird er hier bei
  * Bedarf nachberechnet und zugleich mitgespeichert.
+ *
+ * Die Mail wird als HTML verschickt (Betreff bleibt reiner Text) - Format
+ * (Hinweiszeile, Fett/Kursiv-Gliederung, Rücklink unten) wie beim alten
+ * Tool, die Seiten-Adresse im Hinweis aber dynamisch statt fest "mv.mensa.de"
+ * (siehe auch antrag_forumslink_generieren()/forum_thema_url() - gleiche
+ * ANNAHME: auf die Mensa-Foren-Software zugeschnitten).
  */
 function forumsbeitrag_anlegen(PDO $pdo, int $jahr, array $antrag, string $post_adresse): bool {
     $forumlink = trim((string)($antrag['Forumlink'] ?? ''));
     if ($forumlink === '') {
         $forumlink = antrag_forumslink_generieren($antrag['Nr'], $antrag['Titeltext']);
     }
+    $host = $_SERVER['HTTP_HOST'] ?? '';
+    $basis_url = (!empty($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $host . dirname($_SERVER['SCRIPT_NAME'] ?? '');
+    $antrag_url = $basis_url . '/?tab=antrag_liste&id=' . (int)$antrag['ID'];
+
     $betreff = 'Antrag ' . $antrag['Nr'] . ' ' . $antrag['Titeltext'];
-    $text = 'Antrag ' . $antrag['Nr'] . ' von ' . antragsteller_name($antrag) . ':' . "\n\n"
-        . $antrag['Titeltext'] . "\n\n"
-        . $antrag['Text'];
-    if (!@mail($post_adresse, $betreff, $text)) {
+    $text = '... in der Funktion als Admin der Seite ' . h($host) . ':<br><br>'
+        . '<b><i>Antrag von ' . h(antragsteller_name($antrag)) . ':<br><br></i>' . h($antrag['Titeltext']) . '</b><br><br>'
+        . format_antragstext($antrag['Text'])
+        . '<br><br><a href="' . h($antrag_url) . '">Link zum Antrag</a>';
+    $headers = "MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n";
+    if (!@mail($post_adresse, $betreff, $text, $headers)) {
         return false;
     }
     $pdo->prepare('UPDATE `' . antrag_tabelle($jahr) . '` SET Forumlink = ?, ForumGesendet = NOW() WHERE ID = ?')
