@@ -11,6 +11,7 @@
  */
 
 require_once __DIR__ . '/antraege_functions.php';
+require_once __DIR__ . '/unterstuetzung_functions.php';
 
 if (!empty($_SESSION['admin_erfolg'])) {
     echo '<div class="info-box">' . h($_SESSION['admin_erfolg']) . '</div>';
@@ -48,11 +49,12 @@ $hauptantraege = get_hauptantraege_mit_antragsteller($pdo, $jahr, $sortierung);
 <?php else: ?>
     <div class="top-list">
         <?php foreach ($hauptantraege as $a): ?>
+            <?php $anzahl_mitantragsteller = count(get_mitantragsteller($pdo, $jahr, (int)$a['ID'])); ?>
             <a href="?tab=antrag_liste&id=<?= (int)$a['ID'] ?>" class="top-row" style="text-decoration:none; color:inherit; flex-wrap:wrap;">
                 <span class="top-nr"><?= h($a['Nr']) ?></span>
                 <span class="top-title"><?= h($a['Titeltext']) ?></span>
                 <span style="font-size:12px; color:var(--text-muted); flex:none;">
-                    <?= h(antragsteller_name($a)) ?><?php if (!empty($a['Datum'])): ?> · <?= h(format_datum_zeit($a['Datum'])) ?><?php endif; ?>
+                    <?= h(antragsteller_name($a)) ?><?= $anzahl_mitantragsteller > 0 ? ' +' . $anzahl_mitantragsteller : '' ?>
                 </span>
                 <span class="badge"><?= antrag_wurde_abgestimmt($a) ? h($a['Ergebnis']) : 'Offen' ?></span>
             </a>

@@ -301,6 +301,13 @@ html.dark-mode .info-box { background: var(--bg-tertiary); color: var(--text-pri
 }
 html.dark-mode .stimmungsbild-titel { background: var(--bg-tertiary); color: var(--text-primary); }
 
+/* Votum-Symbole (Wichtigkeit/Meinung, siehe render_votum_felder() in
+   votum_functions.php): fest statt vom umgebenden Text geerbt, da die
+   Hand-/Gesichts-Emoji sonst besonders im hellen Modus (gelb auf weiss)
+   kaum zu erkennen sind - betrifft vor allem die Einzeldarstellung eines
+   Antrags (render_votum_block()), die ihren Block auf 12.5px verkleinert. */
+.votum-emoji { font-size: 21px; line-height: 1; vertical-align: middle; }
+
 .stimmungsbild-text {
     background: var(--primary-lighter);
     color: var(--primary);

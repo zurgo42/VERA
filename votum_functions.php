@@ -308,7 +308,7 @@ function render_votum_felder(array $summe_wichtig, array $summe_votum, ?array $e
                 <span style="font-style:italic;"><?= h($ergebnis_platzhalter) ?></span>
             <?php else: ?>
                 <?php foreach (VOTUM_WICHTIGKEIT as $wert => $w): ?>
-                    <?= $w['emoji'] ?> <?= (int)$summe_wichtig[$wert] ?>&nbsp;&nbsp;
+                    <span class="votum-emoji"><?= $w['emoji'] ?></span> <?= (int)$summe_wichtig[$wert] ?>&nbsp;&nbsp;
                 <?php endforeach; ?>
             <?php endif; ?>
         </div>
@@ -316,7 +316,7 @@ function render_votum_felder(array $summe_wichtig, array $summe_votum, ?array $e
             <?php foreach (VOTUM_WICHTIGKEIT as $wert => $w): ?>
                 <label style="margin-right:10px; font-weight:400;">
                     <input type="radio" name="<?= h($wichtig_name) ?>" value="<?= $wert ?>" <?= ($eigenes && (int)$eigenes['Wichtig'] === $wert) ? 'checked' : '' ?>>
-                    <?= $w['emoji'] ?> <?= h($w['label']) ?>
+                    <span class="votum-emoji"><?= $w['emoji'] ?></span> <?= h($w['label']) ?>
                 </label>
             <?php endforeach; ?>
         <?php endif; ?>
@@ -329,7 +329,7 @@ function render_votum_felder(array $summe_wichtig, array $summe_votum, ?array $e
                 <span style="font-style:italic;"><?= h($ergebnis_platzhalter) ?></span>
             <?php else: ?>
                 <?php foreach (VOTUM_ZUSTIMMUNG as $wert => $z): ?>
-                    <?= $z['emoji'] ?> <?= (int)$summe_votum[$wert] ?>&nbsp;&nbsp;
+                    <span class="votum-emoji"><?= $z['emoji'] ?></span> <?= (int)$summe_votum[$wert] ?>&nbsp;&nbsp;
                 <?php endforeach; ?>
             <?php endif; ?>
         </div>
@@ -337,7 +337,7 @@ function render_votum_felder(array $summe_wichtig, array $summe_votum, ?array $e
             <?php foreach (VOTUM_ZUSTIMMUNG as $wert => $z): ?>
                 <label style="margin-right:10px; font-weight:400;">
                     <input type="radio" name="<?= h($votum_name) ?>" value="<?= $wert ?>" <?= ($eigenes && (int)$eigenes['Votum'] === $wert) ? 'checked' : '' ?>>
-                    <?= $z['emoji'] ?> <?= h($z['label']) ?>
+                    <span class="votum-emoji"><?= $z['emoji'] ?></span> <?= h($z['label']) ?>
                 </label>
             <?php endforeach; ?>
         <?php endif; ?>
