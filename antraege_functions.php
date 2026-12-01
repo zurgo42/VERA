@@ -419,15 +419,23 @@ function forum_thema_url(array $config, string $slug): ?string {
  * Versand (laut mail()) geklappt hat.
  *
  * Der Betreff beginnt bewusst mit "Antrag <Nr> <Titel>" - genau das Muster,
- * aus dem antrag_forumslink_generieren() den schon gespeicherten
- * Forumlink-Slug bildet. Produziert das Forum aus einem so beginnenden
- * Betreff denselben Slug (wie bei Mensa der Fall), passt der beim Einreichen
- * vorausberechnete Link anschliessend ohne weiteres Zutun. Weicht das Forum
- * im Einzelfall ab (z. B. wegen Sonderzeichen oder einer Slug-Kollision),
- * laesst sich der Slug ueber das Feld "Diskussionsforum-Link" in der
- * Antrags-Detailansicht jederzeit von Hand korrigieren.
+ * aus dem antrag_forumslink_generieren() den Forumlink-Slug bildet. Produziert
+ * das Forum aus einem so beginnenden Betreff denselben Slug (wie bei Mensa
+ * der Fall), passt der Link anschliessend ohne weiteres Zutun. Weicht das
+ * Forum im Einzelfall ab (z. B. wegen Sonderzeichen oder einer
+ * Slug-Kollision), laesst sich der Slug ueber das Feld
+ * "Diskussionsforum-Link" in der Antrags-Detailansicht jederzeit von Hand
+ * korrigieren.
+ *
+ * War Forumlink bei diesem Antrag noch nicht gesetzt (z. B. bei Anträgen aus
+ * der Zeit vor der Slug-Generierung beim Einreichen), wird er hier bei
+ * Bedarf nachberechnet und zugleich mitgespeichert.
  */
 function forumsbeitrag_anlegen(PDO $pdo, int $jahr, array $antrag, string $post_adresse): bool {
+    $forumlink = trim((string)($antrag['Forumlink'] ?? ''));
+    if ($forumlink === '') {
+        $forumlink = antrag_forumslink_generieren($antrag['Nr'], $antrag['Titeltext']);
+    }
     $betreff = 'Antrag ' . $antrag['Nr'] . ' ' . $antrag['Titeltext'];
     $text = 'Antrag ' . $antrag['Nr'] . ' von ' . antragsteller_name($antrag) . ':' . "\n\n"
         . $antrag['Titeltext'] . "\n\n"
@@ -435,7 +443,8 @@ function forumsbeitrag_anlegen(PDO $pdo, int $jahr, array $antrag, string $post_
     if (!@mail($post_adresse, $betreff, $text)) {
         return false;
     }
-    $pdo->prepare('UPDATE `' . antrag_tabelle($jahr) . '` SET ForumGesendet = NOW() WHERE ID = ?')->execute([(int)$antrag['ID']]);
+    $pdo->prepare('UPDATE `' . antrag_tabelle($jahr) . '` SET Forumlink = ?, ForumGesendet = NOW() WHERE ID = ?')
+        ->execute([$forumlink, (int)$antrag['ID']]);
     return true;
 }
 

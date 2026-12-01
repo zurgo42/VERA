@@ -83,10 +83,20 @@ $uebernommene_aenderungsantraege = $ist_redaktion ? get_uebernommene_aenderungsa
     </p>
 <?php endif; ?>
 
-<?php if (($config['diskussionsforum_aktiv'] ?? '0') === '1' && !empty($antrag['Forumlink'])): ?>
+<?php
+// Forumlink ist bei Anträgen aus der Zeit vor der Slug-Generierung beim
+// Einreichen noch nicht gesetzt - fuer die Anzeige hier ersatzweise aus
+// Nr/Titeltext nachberechnen (siehe forumsbeitrag_anlegen(), das denselben
+// Slug beim tatsaechlichen Anlegen zugleich mitspeichert).
+$forumlink = trim((string)($antrag['Forumlink'] ?? ''));
+if ($forumlink === '') {
+    $forumlink = antrag_forumslink_generieren($antrag['Nr'], $antrag['Titeltext']);
+}
+?>
+<?php if (($config['diskussionsforum_aktiv'] ?? '0') === '1'): ?>
     <p style="font-size:13px; margin-top:-4px;">
         <?php if (!empty($antrag['ForumGesendet'])): ?>
-            <a href="<?= h(forum_thema_url($config, $antrag['Forumlink'])) ?>" target="_blank" rel="noopener">💬 Zur Diskussion über diesen Antrag im Forum</a>
+            <a href="<?= h(forum_thema_url($config, $forumlink)) ?>" target="_blank" rel="noopener">💬 Zur Diskussion über diesen Antrag im Forum</a>
         <?php elseif ($ist_redaktion && !$abgestimmt): ?>
             <span style="color:var(--text-muted);">Diskussionsbeitrag im Forum noch nicht angelegt.</span>
             <form method="post" style="display:inline-block; margin-left:6px;">
