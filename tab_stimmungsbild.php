@@ -121,7 +121,8 @@ $hauptantraege = array_filter(
                     </div>
                 <?php endif; ?>
 
-                <?php render_votum_felder($summe_wichtig, $summe_votum, $eigenes, $darf_teilnehmen, "wichtig[$antrag_id]", "votum[$antrag_id]", $platzhalter); ?>
+                <?php render_votum_eingabe($eigenes, $darf_teilnehmen, "wichtig[$antrag_id]", "votum[$antrag_id]"); ?>
+                <?php render_votum_summe($summe_wichtig, $summe_votum, $platzhalter); ?>
 
                 <?php foreach ($folgeantraege as $f): ?>
                     <?php
@@ -139,7 +140,8 @@ $hauptantraege = array_filter(
                             </span>
                             <?= eigene_beteiligung_symbole(null, $f_eigenes) ?>
                         </div>
-                        <?php render_votum_felder($f_summe_wichtig, $f_summe_votum, $f_eigenes, $darf_teilnehmen, "wichtig[$folge_id]", "votum[$folge_id]", $f_platzhalter); ?>
+                        <?php render_votum_eingabe($f_eigenes, $darf_teilnehmen, "wichtig[$folge_id]", "votum[$folge_id]"); ?>
+                        <?php render_votum_summe($f_summe_wichtig, $f_summe_votum, $f_platzhalter); ?>
                     </div>
                 <?php endforeach; ?>
             </details>

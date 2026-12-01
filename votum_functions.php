@@ -287,46 +287,54 @@ function votum_abgeben(PDO $pdo, int $jahr, int $antrag_id, string $schluessel, 
 
 /**
  * Rendert die beiden Stimmungsbild-Fragen (Wichtigkeit zuerst, dann
- * Zustimmung) mit dem bisherigen Gesamtbild (Tally) und - wenn
- * $darf_abstimmen - den Radios zur eigenen Eingabe direkt daneben. Erzeugt
- * bewusst KEIN eigenes &lt;form&gt;, damit dieselbe Darstellung sowohl im
+ * Zustimmung) als Radios zur eigenen Eingabe - nur wenn $darf_abstimmen,
+ * sonst leer (das Gesamtbild zeigt render_votum_summe()). Erzeugt bewusst
+ * KEIN eigenes &lt;form&gt;, damit dieselbe Darstellung sowohl im
  * Einzelformular (render_votum_block(), Feldnamen "wichtig"/"votum") als
  * auch im Sammelformular (tab_stimmungsbild.php, Array-Feldnamen je
- * Antrag-ID) verwendet werden kann.
- *
- * $ergebnis_platzhalter: wenn nicht null, wird dieser Text statt der echten
- * Zahlen angezeigt (siehe stimmungsbild_platzhalter()) - das eigene
- * Abstimmen bleibt davon unberührt und funktioniert immer, wenn
- * $darf_abstimmen.
+ * Antrag-ID) verwendet werden kann. Getrennt von render_votum_summe(),
+ * damit render_votum_block() den Abgeben-Button dazwischen platzieren kann
+ * (vor der Gesamtbild-Zeile, nicht danach).
  */
-function render_votum_felder(array $summe_wichtig, array $summe_votum, ?array $eigenes, bool $darf_abstimmen, string $wichtig_name, string $votum_name, ?string $ergebnis_platzhalter = null): void {
+function render_votum_eingabe(?array $eigenes, bool $darf_abstimmen, string $wichtig_name, string $votum_name): void {
+    if (!$darf_abstimmen) {
+        return;
+    }
     ?>
-    <?php if ($darf_abstimmen): ?>
-        <div style="margin-bottom:8px;">
-            <div style="color:var(--text-secondary); margin-bottom:4px;">
-                <strong>Ich finde diesen Antrag</strong>
-            </div>
-            <?php foreach (VOTUM_WICHTIGKEIT as $wert => $w): ?>
-                <label style="margin-right:10px; font-weight:400;">
-                    <input type="radio" name="<?= h($wichtig_name) ?>" value="<?= $wert ?>" <?= ($eigenes && (int)$eigenes['Wichtig'] === $wert) ? 'checked' : '' ?>>
-                    <span class="votum-emoji"><?= $w['emoji'] ?></span> <?= h($w['label']) ?>
-                </label>
-            <?php endforeach; ?>
+    <div style="margin-bottom:16px;">
+        <div style="color:var(--text-secondary); margin-bottom:4px;">
+            <strong>Ich finde diesen Antrag</strong>
         </div>
+        <?php foreach (VOTUM_WICHTIGKEIT as $wert => $w): ?>
+            <label style="margin-right:10px; font-weight:400;">
+                <input type="radio" name="<?= h($wichtig_name) ?>" value="<?= $wert ?>" <?= ($eigenes && (int)$eigenes['Wichtig'] === $wert) ? 'checked' : '' ?>>
+                <span class="votum-emoji"><?= $w['emoji'] ?></span> <?= h($w['label']) ?>
+            </label>
+        <?php endforeach; ?>
+    </div>
 
-        <div style="margin-bottom:6px;">
-            <div style="color:var(--text-secondary); margin-bottom:4px;">
-                <strong>Meine Meinung dazu:</strong>
-            </div>
-            <?php foreach (VOTUM_ZUSTIMMUNG as $wert => $z): ?>
-                <label style="margin-right:10px; font-weight:400;">
-                    <input type="radio" name="<?= h($votum_name) ?>" value="<?= $wert ?>" <?= ($eigenes && (int)$eigenes['Votum'] === $wert) ? 'checked' : '' ?>>
-                    <span class="votum-emoji"><?= $z['emoji'] ?></span> <?= h($z['label']) ?>
-                </label>
-            <?php endforeach; ?>
+    <div style="margin-bottom:8px;">
+        <div style="color:var(--text-secondary); margin-bottom:4px;">
+            <strong>Meine Meinung dazu:</strong>
         </div>
-    <?php endif; ?>
+        <?php foreach (VOTUM_ZUSTIMMUNG as $wert => $z): ?>
+            <label style="margin-right:10px; font-weight:400;">
+                <input type="radio" name="<?= h($votum_name) ?>" value="<?= $wert ?>" <?= ($eigenes && (int)$eigenes['Votum'] === $wert) ? 'checked' : '' ?>>
+                <span class="votum-emoji"><?= $z['emoji'] ?></span> <?= h($z['label']) ?>
+            </label>
+        <?php endforeach; ?>
+    </div>
+    <?php
+}
 
+/**
+ * Rendert die Gesamtbild-Zeile ("Alle:") unter einem Trennstrich - siehe
+ * render_votum_eingabe() fuer die Radios zur eigenen Eingabe, getrennt
+ * davon gehalten. $ergebnis_platzhalter: wenn nicht null, wird dieser Text
+ * statt der echten Zahlen angezeigt (siehe stimmungsbild_platzhalter()).
+ */
+function render_votum_summe(array $summe_wichtig, array $summe_votum, ?string $ergebnis_platzhalter = null): void {
+    ?>
     <div style="margin-top:8px; padding-top:6px; border-top:1px solid var(--border-color); color:var(--text-secondary);">
         <strong>Alle:</strong>
         <?php if ($ergebnis_platzhalter !== null): ?>
@@ -353,8 +361,8 @@ function render_votum_felder(array $summe_wichtig, array $summe_votum, ?array $e
  * $eigenes (siehe get_eigenes_votum()) duerfen dafuer auch null sein
  * (nicht angemeldet/kein Schluessel/noch nichts abgegeben). Eigene, kleinere
  * Symbolgroesse (.beteiligung-emoji) statt der groesseren .votum-emoji aus
- * render_votum_felder() - hier geht es nur um eine kompakte Erinnerung,
- * nicht um die eigentliche Stimmabgabe.
+ * render_votum_eingabe()/render_votum_summe() - hier geht es nur um eine
+ * kompakte Erinnerung, nicht um die eigentliche Stimmabgabe.
  */
 function eigene_beteiligung_symbole(?array $eigene_beteiligung, ?array $eigenes): string
 {
@@ -411,7 +419,7 @@ function render_votum_block(PDO $pdo, int $jahr, array $antrag, ?array $mitglied
             <input type="hidden" name="antrag_id" value="<?= $antrag_id ?>">
         <?php endif; ?>
 
-        <?php render_votum_felder($summe_wichtig, $summe_votum, $eigenes, $darf_abstimmen, 'wichtig', 'votum', $platzhalter); ?>
+        <?php render_votum_eingabe($eigenes, $darf_abstimmen, 'wichtig', 'votum'); ?>
 
         <?php if ($mitglied && $schluessel === '' && !$abgestimmt): ?>
             <p style="color:var(--danger); font-size:12.5px;">
@@ -423,6 +431,8 @@ function render_votum_block(PDO $pdo, int $jahr, array $antrag, ?array $mitglied
             <button type="submit" class="btn btn-secondary" style="padding:5px 12px; font-size:12px;">Abgeben</button>
         </form>
         <?php endif; ?>
+
+        <?php render_votum_summe($summe_wichtig, $summe_votum, $platzhalter); ?>
     </div>
     <?php
 }
