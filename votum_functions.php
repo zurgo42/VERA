@@ -46,7 +46,7 @@ const VOTUM_ZUSTIMMUNG = [
 const VOTUM_WICHTIGKEIT = [
     3 => ['emoji' => '👆', 'label' => 'Wichtig'],
     2 => ['emoji' => '🤏', 'label' => 'Eher unwichtig'],
-    1 => ['emoji' => '🤷', 'label' => 'Weiß noch nicht'],
+    1 => ['emoji' => '🤔', 'label' => 'Weiß noch nicht'],
     4 => ['emoji' => '🙅', 'label' => 'Nichtbefassung'],
 ];
 
