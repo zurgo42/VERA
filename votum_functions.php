@@ -308,7 +308,7 @@ function render_votum_felder(array $summe_wichtig, array $summe_votum, ?array $e
                 <span style="font-style:italic;"><?= h($ergebnis_platzhalter) ?></span>
             <?php else: ?>
                 <?php foreach (VOTUM_WICHTIGKEIT as $wert => $w): ?>
-                    <span class="votum-emoji"><?= $w['emoji'] ?></span> <?= (int)$summe_wichtig[$wert] ?>&nbsp;&nbsp;
+                    <?= (int)$summe_wichtig[$wert] ?>&nbsp;&nbsp;
                 <?php endforeach; ?>
             <?php endif; ?>
         </div>
@@ -329,7 +329,7 @@ function render_votum_felder(array $summe_wichtig, array $summe_votum, ?array $e
                 <span style="font-style:italic;"><?= h($ergebnis_platzhalter) ?></span>
             <?php else: ?>
                 <?php foreach (VOTUM_ZUSTIMMUNG as $wert => $z): ?>
-                    <span class="votum-emoji"><?= $z['emoji'] ?></span> <?= (int)$summe_votum[$wert] ?>&nbsp;&nbsp;
+                    <?= (int)$summe_votum[$wert] ?>&nbsp;&nbsp;
                 <?php endforeach; ?>
             <?php endif; ?>
         </div>
