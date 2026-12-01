@@ -119,6 +119,11 @@ $config = get_config($pdo);
         <label>Basis-URL der Abstimmungsmaschine (ohne abschließenden Slash, ohne Dateinamen - für die QR-Codes auf den Stimmkarten)</label>
         <input type="url" name="abstimmung_basis_url" value="<?= h($config['abstimmung_basis_url']) ?>" placeholder="https://verein.de/mv" style="max-width:420px;">
     </div>
+    <div class="form-group" style="margin-bottom:14px;">
+        <label>Stabile Basis-URL dieser VERA-Installation (ohne abschließenden Slash)</label>
+        <input type="url" name="vera_basis_url" value="<?= h($config['vera_basis_url']) ?>" placeholder="https://verein.de/mv" style="max-width:420px;">
+        <small>Für Rück-Links in Mails/Forumsbeiträgen, die auch einen späteren Domain-/Pfad-Umzug überstehen sollen. Leer = die gerade aktuell erkannte Adresse wird verwendet.</small>
+    </div>
     <div class="form-group" style="margin-bottom:18px;">
         <label class="checkbox-label" style="display:flex; align-items:center; gap:8px;">
             <input type="checkbox" name="enthaltung_zaehlt_mit" <?= $config['enthaltung_zaehlt_mit'] === '1' ? 'checked' : '' ?>>

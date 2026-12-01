@@ -93,6 +93,15 @@ const MV_CONFIG_DEFAULTS = [
     // abstimmung_functions.php. Leer = Stimmkarten koennen nicht erzeugt
     // werden (die Seite weist darauf hin).
     'abstimmung_basis_url'            => '',
+    // Stabile Basis-URL dieser VERA-Installation selbst (ohne abschliessenden
+    // Slash) - fuer Rueck-Links in Mails/Forumsbeitraegen (siehe
+    // antraege_functions.php: forumsbeitrag_anlegen()), die auch nach einem
+    // spaeteren Domain-/Pfad-Umzug stabil bleiben sollen. Leer = die gerade
+    // aktuell erkannte Adresse (Schema+Host+Pfad des laufenden Aufrufs) wird
+    // verwendet - beim Umzug reicht dann das Nachtragen dieser einen Vorgabe,
+    // statt Code aendern zu muessen (fuer bereits verschickte/geposteten
+    // Links aendert das allerdings nichts).
+    'vera_basis_url'                  => '',
     // WLAN-Zugangsdaten fuer einen dedizierten, nicht-oeffentlichen
     // Versammlungs-Server ohne Internetanbindung (siehe Risikoabschaetzung:
     // Ausfallrisiko des oeffentlichen Webservers). Leer = kein WLAN-QR-Code

@@ -25,6 +25,7 @@ $felder = [
     'wahlinfo_aktiv'                  => 'bool',
     'sso_logout_url'                  => 'text',
     'abstimmung_basis_url'            => 'text',
+    'vera_basis_url'                  => 'text',
     'wlan_ssid'                       => 'text',
     'wlan_passwort'                   => 'text',
     'enthaltung_zaehlt_mit'           => 'bool',

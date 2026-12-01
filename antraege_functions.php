@@ -432,22 +432,29 @@ function forum_thema_url(array $config, string $slug): ?string {
  * Bedarf nachberechnet und zugleich mitgespeichert.
  *
  * Die Mail wird als HTML verschickt (Betreff bleibt reiner Text) - Format
- * (Hinweiszeile, Fett/Kursiv-Gliederung, Rücklink unten) wie beim alten
- * Tool, die Seiten-Adresse im Hinweis aber dynamisch statt fest "mv.mensa.de"
- * (siehe auch antrag_forumslink_generieren()/forum_thema_url() - gleiche
- * ANNAHME: auf die Mensa-Foren-Software zugeschnitten).
+ * (Hinweiszeile, Fett/Kursiv-Gliederung, Rücklink unten) angelehnt ans alte
+ * Tool, die Hinweiszeile aber in einem <blockquote> (vom Forum erfahrungsgemäß
+ * deutlich abgesetzt dargestellt) statt als reiner Fließtext. Die Seiten-
+ * Adresse im Hinweis sowie der Rücklink nutzen die Vereinsvorgabe
+ * vera_basis_url, falls gesetzt - sonst ersatzweise die gerade aktuell
+ * erkannte Adresse (siehe MV_CONFIG_DEFAULTS: vera_basis_url).
  */
 function forumsbeitrag_anlegen(PDO $pdo, int $jahr, array $antrag, string $post_adresse): bool {
     $forumlink = trim((string)($antrag['Forumlink'] ?? ''));
     if ($forumlink === '') {
         $forumlink = antrag_forumslink_generieren($antrag['Nr'], $antrag['Titeltext']);
     }
-    $host = $_SERVER['HTTP_HOST'] ?? '';
-    $basis_url = (!empty($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $host . dirname($_SERVER['SCRIPT_NAME'] ?? '');
+    $config = get_config($pdo);
+    $basis_url = trim($config['vera_basis_url'] ?? '');
+    if ($basis_url === '') {
+        $basis_url = (!empty($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? '') . dirname($_SERVER['SCRIPT_NAME'] ?? '');
+    }
+    $basis_url = rtrim($basis_url, '/');
     $antrag_url = $basis_url . '/?tab=antrag_liste&id=' . (int)$antrag['ID'];
+    $seite = parse_url($basis_url, PHP_URL_HOST) ?: $basis_url;
 
     $betreff = 'Antrag ' . $antrag['Nr'] . ' ' . $antrag['Titeltext'];
-    $text = '... in der Funktion als Admin der Seite ' . h($host) . ':<br><br>'
+    $text = '<blockquote>... in der Funktion als Admin der Seite ' . h($seite) . ':</blockquote>'
         . '<b><i>Antrag von ' . h(antragsteller_name($antrag)) . ':<br><br></i>' . h($antrag['Titeltext']) . '</b><br><br>'
         . format_antragstext($antrag['Text'])
         . '<br><br><a href="' . h($antrag_url) . '">Link zum Antrag</a>';
