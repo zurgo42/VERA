@@ -402,13 +402,13 @@ function mvtexte_spalten_sicherstellen(PDO $pdo): void {
         // vorbereiten koennen, bevor es ueber "Jahr freigeben" fuer alle
         // sichtbar wird (siehe jahr_freigeben() in jahr_functions.php).
         'freigegeben' => 'TINYINT(1) DEFAULT 1',
-        // Kandidaturfrist (TT.MM.JJJJ, siehe tab_termine.php): der Link
+        // Manuelle Freigabe (Checkbox, siehe tab_termine.php): der Link
         // "Info und Kandidierende" (wahlinfo) in tab_wahlinfo.php erscheint
-        // erst, wenn dieses Datum verstrichen ist (siehe
-        // ist_kandidaturfrist_erreicht() in antraege_functions.php) - vorher
-        // steht ja noch gar nicht endgueltig fest, wer kandidiert. Leer ->
-        // Link bleibt ausgeblendet, bis die Redaktion ein Datum eintraegt.
-        'kandidaturfrist' => 'VARCHAR(10) NULL',
+        // erst, wenn die Redaktion dies hier anhakt - ein festes Datum waere
+        // keine verlaessliche Grundlage, da die Kandidaturen und deren
+        // Freigabe organisatorisch unterschiedlich lange dauern koennen.
+        // DEFAULT 0 -> Link bleibt ausgeblendet, bis bewusst freigegeben.
+        'wahlinfo_freigegeben' => 'TINYINT(1) DEFAULT 0',
     ];
     foreach ($spalten as $spalte => $typ) {
         if (spalte_existiert($pdo, 'mvtexte', $spalte)) {

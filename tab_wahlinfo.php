@@ -22,14 +22,17 @@ if (!empty($_SESSION['admin_fehler'])) {
 
 $wahllink = $mvtexte['wahllink'] ?? null;
 $wahlinfo_link = $mvtexte['wahlinfo'] ?? null;
-// "Info & Kandidierende" erscheint erst, wenn die Kandidaturfrist verstrichen
-// ist (vorher steht ja noch nicht endgueltig fest, wer kandidiert - siehe
-// ist_kandidaturfrist_erreicht() in antraege_functions.php) und nur im
-// aktuellen Jahr (fuer ein vergangenes Jahr ist eine laufende Kandidatur
-// ohnehin gegenstandslos). $wahlinfo_link bleibt der rohe Wert, damit die
-// Meldung unten weiterhin korrekt zwischen "nichts hinterlegt" und "schon
-// hinterlegt, aber noch nicht an der Zeit" unterscheidet.
-$wahlinfo = $wahlinfo_link && $ist_aktuelles_jahr && ist_kandidaturfrist_erreicht($mvtexte) ? $wahlinfo_link : null;
+// "Info & Kandidierende" erscheint erst, wenn die Redaktion das manuell
+// freigibt (Checkbox "wahlinfo_freigegeben" unter Admin > Termine) - bewusst
+// kein Datum, da erst feststehen muss, dass die Kandidaturen bekannt und
+// deren Informationen freigegeben sind, und das organisatorisch
+// unterschiedlich lange dauern kann - und nur im aktuellen Jahr (fuer ein
+// vergangenes Jahr ist eine laufende Kandidatur ohnehin gegenstandslos).
+// $wahlinfo_link bleibt der rohe Wert, damit die Meldung unten weiterhin
+// korrekt zwischen "nichts hinterlegt" und "schon hinterlegt, aber noch
+// nicht freigegeben" unterscheidet.
+$wahlinfo_freigegeben = (int)($mvtexte['wahlinfo_freigegeben'] ?? 0) === 1;
+$wahlinfo = $wahlinfo_link && $ist_aktuelles_jahr && $wahlinfo_freigegeben ? $wahlinfo_link : null;
 $wahltext = trim((string)($mvtexte['wahltext'] ?? ''));
 ?>
 <h2>Wahl-Information</h2>
@@ -57,7 +60,7 @@ $wahltext = trim((string)($mvtexte['wahltext'] ?? ''));
 <?php if (!$wahllink && !$wahlinfo_link): ?>
     <div class="info-box">Für <?= h((string)$jahr) ?> sind noch keine Wahl-Links hinterlegt.</div>
 <?php elseif (!$wahllink && !$wahlinfo && $ist_aktuelles_jahr): ?>
-    <div class="info-box">Die Kandidaturfrist für <?= h((string)$jahr) ?> ist noch nicht erreicht - der Link „Info und Kandidierende" erscheint hier automatisch, sobald sie verstrichen ist.</div>
+    <div class="info-box">Der Link „Info und Kandidierende" für <?= h((string)$jahr) ?> ist noch nicht freigegeben (siehe Admin &gt; Termine).</div>
 <?php elseif (!$wahllink && !$wahlinfo): ?>
     <div class="info-box">Für <?= h((string)$jahr) ?> ist kein Link „Wahlverfahren" hinterlegt; „Info und Kandidierende" erscheint nur im aktuellen Jahr.</div>
 <?php else: ?>

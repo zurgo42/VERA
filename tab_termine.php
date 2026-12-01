@@ -54,11 +54,12 @@
     </div>
 
     <div class="form-group" style="margin-bottom:18px;">
-        <label>Wahl-Info: Kandidaturfrist (optional)</label>
-        <input type="text" name="kandidaturfrist" placeholder="TT.MM.JJJJ"
-               value="<?= h($mvtexte['kandidaturfrist'] ?? '') ?>" style="max-width:160px;">
+        <label class="checkbox-label" style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" name="wahlinfo_freigegeben" <?= (int)($mvtexte['wahlinfo_freigegeben'] ?? 0) === 1 ? 'checked' : '' ?>>
+            Link „Info &amp; Kandidierende" freigeben
+        </label>
         <p style="font-size:12.5px; color:var(--text-secondary); margin-top:4px;">
-            Der Link „Info &amp; Kandidierende" oben erscheint auf der Wahl-Info-Seite erst, wenn dieses Datum verstrichen ist - vorher steht ja noch nicht endgültig fest, wer kandidiert. Leer lassen, solange noch kein Termin feststeht (der Link bleibt dann ausgeblendet).
+            Der Link oben erscheint auf der Wahl-Info-Seite erst, wenn hier angehakt ist - bewusst manuell statt per Datum, da erst feststehen muss, dass die Kandidaturen bekannt und deren Informationen freigegeben sind, bevor der Link sinnvoll ist.
         </p>
     </div>
 
