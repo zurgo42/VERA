@@ -301,11 +301,12 @@ html.dark-mode .info-box { background: var(--bg-tertiary); color: var(--text-pri
 }
 html.dark-mode .stimmungsbild-titel { background: var(--bg-tertiary); color: var(--text-primary); }
 
-/* Votum-Symbole (Wichtigkeit/Meinung, siehe render_votum_felder() in
-   votum_functions.php): fest statt vom umgebenden Text geerbt, da die
-   Hand-/Gesichts-Emoji sonst besonders im hellen Modus (gelb auf weiss)
-   kaum zu erkennen sind - betrifft vor allem die Einzeldarstellung eines
-   Antrags (render_votum_block()), die ihren Block auf 12.5px verkleinert. */
+/* Votum-Symbole (Wichtigkeit/Meinung, siehe render_votum_eingabe()/
+   render_votum_summe() in votum_functions.php): fest statt vom umgebenden
+   Text geerbt, da die Hand-/Gesichts-Emoji sonst besonders im hellen Modus
+   (gelb auf weiss) kaum zu erkennen sind - betrifft vor allem die
+   Einzeldarstellung eines Antrags (render_votum_block()), die ihren Block
+   auf 12.5px verkleinert. */
 .votum-emoji { font-size: 21px; line-height: 1; vertical-align: middle; }
 
 /* Eigene-Beteiligung-Symbole in Listenansichten (siehe
@@ -313,6 +314,15 @@ html.dark-mode .stimmungsbild-titel { background: var(--bg-tertiary); color: var
    .votum-emoji, da hier nur eine kompakte Erinnerung an die eigene
    Beteiligung angezeigt wird, nicht die Stimmabgabe selbst. */
 .beteiligung-emoji { font-size: 15px; line-height: 1; vertical-align: middle; }
+
+/* "Alle:"-Zeile (render_votum_summe()): Wichtigkeit- und Meinung-Gruppe
+   deutlich voneinander absetzen - auf breiten Bildschirmen per Abstand,
+   auf schmalen (Smartphone) faengt die Meinung-Gruppe in einer eigenen
+   Zeile an, damit beide Gruppen nicht ununterscheidbar ineinanderlaufen. */
+.votum-alle-meinung { margin-left: 22px; }
+@media (max-width: 768px) {
+    .votum-alle-meinung { display: block; margin-left: 0; margin-top: 4px; }
+}
 
 .stimmungsbild-text {
     background: var(--primary-lighter);

@@ -340,12 +340,16 @@ function render_votum_summe(array $summe_wichtig, array $summe_votum, ?string $e
         <?php if ($ergebnis_platzhalter !== null): ?>
             <span style="font-style:italic;"><?= h($ergebnis_platzhalter) ?></span>
         <?php else: ?>
-            <?php foreach (VOTUM_WICHTIGKEIT as $wert => $w): ?>
-                <span class="votum-emoji"><?= $w['emoji'] ?></span> <?= (int)$summe_wichtig[$wert] ?>&nbsp;&nbsp;
-            <?php endforeach; ?>
-            <?php foreach (VOTUM_ZUSTIMMUNG as $wert => $z): ?>
-                <span class="votum-emoji"><?= $z['emoji'] ?></span> <?= (int)$summe_votum[$wert] ?>&nbsp;&nbsp;
-            <?php endforeach; ?>
+            <span class="votum-alle-gruppe">
+                <?php foreach (VOTUM_WICHTIGKEIT as $wert => $w): ?>
+                    <span class="votum-emoji"><?= $w['emoji'] ?></span> <?= (int)$summe_wichtig[$wert] ?>&nbsp;&nbsp;
+                <?php endforeach; ?>
+            </span>
+            <span class="votum-alle-gruppe votum-alle-meinung">
+                <?php foreach (VOTUM_ZUSTIMMUNG as $wert => $z): ?>
+                    <span class="votum-emoji"><?= $z['emoji'] ?></span> <?= (int)$summe_votum[$wert] ?>&nbsp;&nbsp;
+                <?php endforeach; ?>
+            </span>
         <?php endif; ?>
     </div>
     <?php
