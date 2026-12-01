@@ -18,6 +18,7 @@ $felder = [
     'favicon_pfad'                    => 'text',
     'diskussionsforum_aktiv'          => 'bool',
     'diskussionsforum_link'           => 'text',
+    'diskussionsforum_post_adresse'   => 'text',
     'portal_url'                      => 'text',
     'portal_name'                     => 'text',
     'beschluesse_aktiv'               => 'bool',

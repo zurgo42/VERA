@@ -83,6 +83,22 @@ $uebernommene_aenderungsantraege = $ist_redaktion ? get_uebernommene_aenderungsa
     </p>
 <?php endif; ?>
 
+<?php if (($config['diskussionsforum_aktiv'] ?? '0') === '1' && !empty($antrag['Forumlink'])): ?>
+    <p style="font-size:13px; margin-top:-4px;">
+        <?php if (!empty($antrag['ForumGesendet'])): ?>
+            <a href="<?= h(forum_thema_url($config, $antrag['Forumlink'])) ?>" target="_blank" rel="noopener">💬 Zur Diskussion über diesen Antrag im Forum</a>
+        <?php elseif ($ist_redaktion && !$abgestimmt): ?>
+            <span style="color:var(--text-muted);">Diskussionsbeitrag im Forum noch nicht angelegt.</span>
+            <form method="post" style="display:inline-block; margin-left:6px;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="aktion" value="forumsbeitrag_anlegen">
+                <input type="hidden" name="antrag_id" value="<?= (int)$antrag['ID'] ?>">
+                <button type="submit" class="btn-secondary" style="padding:3px 10px; border-radius:6px; border:none; color:white; cursor:pointer; font-size:12px;">💬 Forumsbeitrag jetzt anlegen</button>
+            </form>
+        <?php endif; ?>
+    </p>
+<?php endif; ?>
+
 <div class="top-item">
     <div style="margin-bottom:10px;"><?= format_antragstext($antrag['Text']) ?></div>
     <?php if (!empty($antrag['Begr'])): ?>

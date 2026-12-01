@@ -91,6 +91,11 @@ $config = get_config($pdo);
         <input type="url" name="diskussionsforum_link" value="<?= h($config['diskussionsforum_link']) ?>" placeholder="https://..." style="max-width:420px;">
     </div>
     <div class="form-group" style="margin-bottom:10px;">
+        <label>Mail-Adresse fürs Anlegen neuer Forumsbeiträge</label>
+        <input type="text" name="diskussionsforum_post_adresse" value="<?= h($config['diskussionsforum_post_adresse']) ?>" placeholder="z. B. antragsdiskussion@forum.verein.de" style="max-width:420px;">
+        <small>Leer = der Knopf „Forumsbeitrag jetzt anlegen" bei den Anträgen bleibt ausgeblendet.</small>
+    </div>
+    <div class="form-group" style="margin-bottom:10px;">
         <label>Rückweg zum Einstieg (MISS oder Startseite des Vereins)</label>
         <input type="text" name="portal_url" value="<?= h($config['portal_url']) ?>" placeholder="/MISS/" style="max-width:260px;">
         <input type="text" name="portal_name" value="<?= h($config['portal_name']) ?>" placeholder="MISS" style="max-width:120px;">

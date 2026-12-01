@@ -69,7 +69,12 @@ function antrag_tabelle(int $jahr): string {
  * Rfolge: ebenfalls Bestandsspalte, die vorgeschlagene Behandlungsreihenfolge
  * der Hauptanträge - dort ebenfalls festgelegt.
  * Forumlink: Slug fuer den Diskussionsforums-Thread eines Hauptantrags
- * (siehe antrag_forumslink_generieren()).
+ * (siehe antrag_forumslink_generieren()) - wird schon bei der Einreichung
+ * vorausberechnet, sagt aber fuer sich allein noch nichts darueber, ob der
+ * Thread im Forum tatsaechlich schon angelegt wurde.
+ * ForumGesendet: Zeitpunkt, zu dem die Redaktion das tatsaechliche Anlegen
+ * des Forumsbeitrags ausgeloest hat (siehe forumsbeitrag_anlegen()) - NULL
+ * = noch nicht angelegt.
  * Uebernommen: markiert einen Änderungsantrag, den die/der Antragsteller:in
  * des Hauptantrags erklaertermaßen übernommen hat, aber den die Redaktion
  * noch nicht final in den Hauptantragstext eingearbeitet hat (siehe
@@ -97,18 +102,19 @@ function antrag_spalten_sicherstellen(PDO $pdo, int $jahr): void {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
     );
     $spalten = [
-        'Gem'         => 'INT NULL',
-        'Rfolge'      => 'INT NULL',
-        'Forumlink'   => 'VARCHAR(255) NULL',
-        'Uebernommen' => 'TINYINT(1) DEFAULT 0',
-        'Ergebnis'    => 'VARCHAR(100) NULL',
-        'Ja'          => 'INT NULL',
-        'Nein'        => 'INT NULL',
-        'Enthaltung'  => 'INT NULL',
-        'Vorstand'    => 'TEXT NULL',
-        'Begrpdf'     => 'TEXT NULL',
-        'Pdf'         => 'VARCHAR(255) NULL',
-        'Bem'         => 'TEXT NULL',
+        'Gem'           => 'INT NULL',
+        'Rfolge'        => 'INT NULL',
+        'Forumlink'     => 'VARCHAR(255) NULL',
+        'ForumGesendet' => 'DATETIME NULL',
+        'Uebernommen'   => 'TINYINT(1) DEFAULT 0',
+        'Ergebnis'      => 'VARCHAR(100) NULL',
+        'Ja'            => 'INT NULL',
+        'Nein'          => 'INT NULL',
+        'Enthaltung'    => 'INT NULL',
+        'Vorstand'      => 'TEXT NULL',
+        'Begrpdf'       => 'TEXT NULL',
+        'Pdf'           => 'VARCHAR(255) NULL',
+        'Bem'           => 'TEXT NULL',
     ];
     foreach ($spalten as $spalte => $typ) {
         if (spalte_existiert($pdo, $tabelle, $spalte)) {
@@ -384,6 +390,53 @@ function antrag_forumslink_generieren(string $nr, string $titel): string {
     $slug = preg_replace('/[^a-z0-9]+/', '-', $roh);
     $slug = trim($slug, '-');
     return 'antrag-' . $slug;
+}
+
+/**
+ * Baut aus der Vereinsvorgabe diskussionsforum_link (Schema+Host) und einem
+ * Forumlink-Slug die Adresse des zugehoerigen Forums-Themas, nach dem bei
+ * Discourse ueblichen Muster "<forum>/t/<slug>". Liefert null, wenn
+ * diskussionsforum_link (noch) nicht gesetzt oder nicht auswertbar ist.
+ *
+ * ANNAHME: Wie antrag_forumslink_generieren() auf die Mensa-Foren-Software
+ * (Discourse) zugeschnitten - andere Installationen muessen diese Funktion
+ * ggf. anpassen, falls ihre Forensoftware ein anderes URL-Schema nutzt.
+ */
+function forum_thema_url(array $config, string $slug): ?string {
+    $teile = parse_url((string)($config['diskussionsforum_link'] ?? ''));
+    if (empty($teile['scheme']) || empty($teile['host']) || $slug === '') {
+        return null;
+    }
+    return $teile['scheme'] . '://' . $teile['host'] . '/t/' . $slug;
+}
+
+/**
+ * Loest das (halb-)automatische Anlegen des initialen Forumsbeitrags zu
+ * einem Hauptantrag aus: schickt eine Mail mit dem Antragstext an die
+ * Vereinsvorgabe diskussionsforum_post_adresse (die Adresse, unter der das
+ * Forum - z. B. Discourse per Mail-in - aus einer Mail ein neues Thema
+ * erzeugt) und markiert bei Erfolg ForumGesendet. Gibt zurueck, ob der
+ * Versand (laut mail()) geklappt hat.
+ *
+ * Der Betreff beginnt bewusst mit "Antrag <Nr> <Titel>" - genau das Muster,
+ * aus dem antrag_forumslink_generieren() den schon gespeicherten
+ * Forumlink-Slug bildet. Produziert das Forum aus einem so beginnenden
+ * Betreff denselben Slug (wie bei Mensa der Fall), passt der beim Einreichen
+ * vorausberechnete Link anschliessend ohne weiteres Zutun. Weicht das Forum
+ * im Einzelfall ab (z. B. wegen Sonderzeichen oder einer Slug-Kollision),
+ * laesst sich der Slug ueber das Feld "Diskussionsforum-Link" in der
+ * Antrags-Detailansicht jederzeit von Hand korrigieren.
+ */
+function forumsbeitrag_anlegen(PDO $pdo, int $jahr, array $antrag, string $post_adresse): bool {
+    $betreff = 'Antrag ' . $antrag['Nr'] . ' ' . $antrag['Titeltext'];
+    $text = 'Antrag ' . $antrag['Nr'] . ' von ' . antragsteller_name($antrag) . ':' . "\n\n"
+        . $antrag['Titeltext'] . "\n\n"
+        . $antrag['Text'];
+    if (!@mail($post_adresse, $betreff, $text)) {
+        return false;
+    }
+    $pdo->prepare('UPDATE `' . antrag_tabelle($jahr) . '` SET ForumGesendet = NOW() WHERE ID = ?')->execute([(int)$antrag['ID']]);
+    return true;
 }
 
 function hauptantrag_einreichen(PDO $pdo, int $jahr, string $mnr, int $kat, string $titel, string $text, string $begr, string $fin): string {

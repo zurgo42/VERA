@@ -76,6 +76,13 @@ const MV_CONFIG_DEFAULTS = [
     'favicon_pfad'                    => '',
     'diskussionsforum_aktiv'          => '0',
     'diskussionsforum_link'           => '',
+    // Mail-Adresse, an die das Forum (z. B. Discourse) eine Mail als neues
+    // Thema entgegennimmt - siehe antraege_functions.php: forumsbeitrag_anlegen().
+    // Leer = der Redaktions-Knopf "Forumsbeitrag jetzt anlegen" erscheint
+    // nicht (Feature aus). Die Thema-Adresse selbst wird nicht separat
+    // konfiguriert, sondern aus Schema+Host von diskussionsforum_link
+    // abgeleitet (siehe forum_thema_url()).
+    'diskussionsforum_post_adresse'   => '',
     'portal_url'                      => '',
     'portal_name'                     => 'MISS',
     'beschluesse_aktiv'               => '1',

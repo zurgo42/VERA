@@ -149,6 +149,37 @@ switch ($aktion) {
         $_SESSION['admin_erfolg'] = 'Antrag ' . $antrag_alt['Nr'] . ' wurde aktualisiert.';
         break;
 
+    // Redaktion loest das (halb-)automatische Anlegen des initialen
+    // Forumsbeitrags aus (siehe antraege_functions.php: forumsbeitrag_anlegen()
+    // sowie tab_antrag_detail.php). Nur moeglich, solange noch nicht
+    // geschehen und die Vereinsvorgabe diskussionsforum_post_adresse gesetzt ist.
+    case 'forumsbeitrag_anlegen':
+        $antrag_id = (int)($_POST['antrag_id'] ?? 0);
+        $antrag_alt = get_antrag_mit_antragsteller($pdo, $jahr, $antrag_id);
+        $redirect = '?tab=antrag_liste&id=' . $antrag_id;
+        if (!$antrag_alt || (int)$antrag_alt['Art'] !== ANTRAG_ART_HAUPTANTRAG) {
+            $_SESSION['admin_fehler'] = 'Der gewählte Antrag wurde nicht gefunden.';
+            $redirect = '?tab=antrag_liste';
+            break;
+        }
+        if (!$ist_redaktion) {
+            http_response_code(403);
+            die('Keine Berechtigung.');
+        }
+        $config = get_config($pdo);
+        $post_adresse = trim($config['diskussionsforum_post_adresse'] ?? '');
+        if ($post_adresse === '' || !empty($antrag_alt['ForumGesendet'])) {
+            $_SESSION['admin_fehler'] = 'Der Forumsbeitrag kann für diesen Antrag nicht (mehr) angelegt werden.';
+            break;
+        }
+        if (forumsbeitrag_anlegen($pdo, $jahr, $antrag_alt, $post_adresse)) {
+            mv_log($pdo, $jahr, $mitglied, 'Forumsbeitrag angelegt', 'Antrag ' . $antrag_alt['Nr'] . ' an ' . $post_adresse);
+            $_SESSION['admin_erfolg'] = 'Der Forumsbeitrag wurde angelegt.';
+        } else {
+            $_SESSION['admin_fehler'] = 'Der Forumsbeitrag konnte nicht angelegt werden (Mail-Versand fehlgeschlagen).';
+        }
+        break;
+
     // Zurückziehen eines Hauptantrags - Antragsteller:in je nach Vereinsvorgabe
     // (rueckzug_nur_bis_antragsschluss) nur bis Antragsschluss oder jederzeit
     // bis zur eigenen Abstimmung, Redaktion jederzeit.
