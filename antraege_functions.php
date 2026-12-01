@@ -454,7 +454,7 @@ function forumsbeitrag_anlegen(PDO $pdo, int $jahr, array $antrag, string $post_
     $seite = parse_url($basis_url, PHP_URL_HOST) ?: $basis_url;
 
     $betreff = 'Antrag ' . $antrag['Nr'] . ' ' . $antrag['Titeltext'];
-    $text = '<blockquote>... in der Funktion als Admin der Seite ' . h($seite) . ':</blockquote>'
+    $text = '<blockquote>... in der Funktion als Admin der Seite <a href="' . h($basis_url) . '">' . h($seite) . '</a>:</blockquote>'
         . '<b><i>Antrag von ' . h(antragsteller_name($antrag)) . ':<br><br></i>' . h($antrag['Titeltext']) . '</b><br><br>'
         . format_antragstext($antrag['Text'])
         . '<br><br><a href="' . h($antrag_url) . '">Link zum Antrag</a>';
