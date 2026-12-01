@@ -172,6 +172,7 @@ $schluessel_sb = $mitglied['Schluessel'] ?? '';
 
                 <?php if ($auswahl['votum']): ?>
                     <?php
+                    $summe_wichtig_kl = get_votum_wichtig_summe($pdo, $jahr, (int)$a['ID']);
                     $summe = get_votum_summe($pdo, $jahr, (int)$a['ID']);
                     $hat_selbst_abgestimmt = $schluessel_sb !== '' && get_eigenes_votum($pdo, $jahr, (int)$a['ID'], $schluessel_sb) !== null;
                     $sb_platzhalter = stimmungsbild_platzhalter($pdo, $jahr, (int)$a['ID'], $ist_redaktion, $frist_abgelaufen_sb, $hat_selbst_abgestimmt, $config);
@@ -181,9 +182,16 @@ $schluessel_sb = $mitglied['Schluessel'] ?? '';
                         <?php if ($sb_platzhalter !== null): ?>
                             <span style="font-style:italic; color:var(--text-muted);"><?= h($sb_platzhalter) ?></span>
                         <?php else: ?>
-                            <?php foreach (VOTUM_ZUSTIMMUNG as $wert => $z): ?>
-                                <?= $z['emoji'] ?> <?= (int)$summe[$wert] ?>&nbsp;&nbsp;
-                            <?php endforeach; ?>
+                            <span class="votum-alle-gruppe">
+                                <?php foreach (VOTUM_WICHTIGKEIT as $wert => $w): ?>
+                                    <?= $w['emoji'] ?> <?= (int)$summe_wichtig_kl[$wert] ?>&nbsp;&nbsp;
+                                <?php endforeach; ?>
+                            </span>
+                            <span class="votum-alle-gruppe votum-alle-meinung">
+                                <?php foreach (VOTUM_ZUSTIMMUNG as $wert => $z): ?>
+                                    <?= $z['emoji'] ?> <?= (int)$summe[$wert] ?>&nbsp;&nbsp;
+                                <?php endforeach; ?>
+                            </span>
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>
@@ -202,6 +210,7 @@ $schluessel_sb = $mitglied['Schluessel'] ?? '';
                                 <div style="margin-top:4px; color:var(--text-secondary);"><strong>Begründung:</strong> <?= format_antragstext($f['Begr']) ?></div>
                             <?php endif; ?>
                             <?php if ($auswahl['andv']):
+                                $f_summe_wichtig_kl = get_votum_wichtig_summe($pdo, $jahr, (int)$f['ID']);
                                 $fsumme = get_votum_summe($pdo, $jahr, (int)$f['ID']);
                                 $f_hat_selbst_abgestimmt = $schluessel_sb !== '' && get_eigenes_votum($pdo, $jahr, (int)$f['ID'], $schluessel_sb) !== null;
                                 $f_sb_platzhalter = stimmungsbild_platzhalter($pdo, $jahr, (int)$f['ID'], $ist_redaktion, $frist_abgelaufen_sb, $f_hat_selbst_abgestimmt, $config);
@@ -210,9 +219,16 @@ $schluessel_sb = $mitglied['Schluessel'] ?? '';
                                     <?php if ($f_sb_platzhalter !== null): ?>
                                         <span style="font-style:italic; color:var(--text-muted);"><?= h($f_sb_platzhalter) ?></span>
                                     <?php else: ?>
-                                        <?php foreach (VOTUM_ZUSTIMMUNG as $wert => $z): ?>
-                                            <?= $z['emoji'] ?> <?= (int)$fsumme[$wert] ?>&nbsp;&nbsp;
-                                        <?php endforeach; ?>
+                                        <span class="votum-alle-gruppe">
+                                            <?php foreach (VOTUM_WICHTIGKEIT as $wert => $w): ?>
+                                                <?= $w['emoji'] ?> <?= (int)$f_summe_wichtig_kl[$wert] ?>&nbsp;&nbsp;
+                                            <?php endforeach; ?>
+                                        </span>
+                                        <span class="votum-alle-gruppe votum-alle-meinung">
+                                            <?php foreach (VOTUM_ZUSTIMMUNG as $wert => $z): ?>
+                                                <?= $z['emoji'] ?> <?= (int)$fsumme[$wert] ?>&nbsp;&nbsp;
+                                            <?php endforeach; ?>
+                                        </span>
                                     <?php endif; ?>
                                 </div>
                             <?php endif; ?>
