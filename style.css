@@ -308,6 +308,12 @@ html.dark-mode .stimmungsbild-titel { background: var(--bg-tertiary); color: var
    Antrags (render_votum_block()), die ihren Block auf 12.5px verkleinert. */
 .votum-emoji { font-size: 21px; line-height: 1; vertical-align: middle; }
 
+/* Eigene-Beteiligung-Symbole in Listenansichten (siehe
+   eigene_beteiligung_symbole() in votum_functions.php) - kleiner als
+   .votum-emoji, da hier nur eine kompakte Erinnerung an die eigene
+   Beteiligung angezeigt wird, nicht die Stimmabgabe selbst. */
+.beteiligung-emoji { font-size: 15px; line-height: 1; vertical-align: middle; }
+
 .stimmungsbild-text {
     background: var(--primary-lighter);
     color: var(--primary);

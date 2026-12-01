@@ -347,31 +347,34 @@ function render_votum_felder(array $summe_wichtig, array $summe_votum, ?array $e
 
 /**
  * Kompakte Symbolanzeige der eigenen Beteiligung an einem Antrag, fuer
- * Listenansichten (Stimmungsbild-Uebersicht, Kompaktliste, Antragsliste) -
- * Haekchen fuer eine aktive Unterstuetzung, dazu die Wichtigkeit-/
- * Meinung-Emoji, falls das eigene Votum schon abgegeben wurde. Leer statt
- * Platzhalter, solange (noch) nichts davon zutrifft - $eigene_beteiligung
- * (siehe get_eigene_beteiligung()) und $eigenes (siehe get_eigenes_votum())
- * duerfen dafuer auch null sein (nicht angemeldet/kein Schluessel/noch
- * nichts abgegeben).
+ * Listenansichten (Stimmungsbild-Uebersicht, Antragsliste - bewusst NICHT
+ * die Kompaktliste, dort zu eng) - Haekchen fuer eine aktive Unterstuetzung,
+ * dazu die Wichtigkeit-/Meinung-Emoji, falls das eigene Votum schon
+ * abgegeben wurde. Leer statt Platzhalter, solange (noch) nichts davon
+ * zutrifft - $eigene_beteiligung (siehe get_eigene_beteiligung()) und
+ * $eigenes (siehe get_eigenes_votum()) duerfen dafuer auch null sein
+ * (nicht angemeldet/kein Schluessel/noch nichts abgegeben). Eigene, kleinere
+ * Symbolgroesse (.beteiligung-emoji) statt der groesseren .votum-emoji aus
+ * render_votum_felder() - hier geht es nur um eine kompakte Erinnerung,
+ * nicht um die eigentliche Stimmabgabe.
  */
 function eigene_beteiligung_symbole(?array $eigene_beteiligung, ?array $eigenes): string
 {
     $teile = [];
     if (!empty($eigene_beteiligung['unterstuetzer'])) {
-        $teile[] = '<span class="votum-emoji" title="Du unterstützt diesen Antrag">✅</span>';
+        $teile[] = '<span class="beteiligung-emoji" title="Du unterstützt diesen Antrag">✅</span>';
     }
     if ($eigenes) {
         $wichtig = VOTUM_WICHTIGKEIT[(int)$eigenes['Wichtig']]['emoji'] ?? '';
         $meinung = VOTUM_ZUSTIMMUNG[(int)$eigenes['Votum']]['emoji'] ?? '';
         if ($wichtig !== '') {
-            $teile[] = '<span class="votum-emoji" title="Deine Wichtigkeit">' . $wichtig . '</span>';
+            $teile[] = '<span class="beteiligung-emoji" title="Deine Wichtigkeit">' . $wichtig . '</span>';
         }
         if ($meinung !== '') {
-            $teile[] = '<span class="votum-emoji" title="Deine Meinung">' . $meinung . '</span>';
+            $teile[] = '<span class="beteiligung-emoji" title="Deine Meinung">' . $meinung . '</span>';
         }
     }
-    return $teile ? '<span style="white-space:nowrap; margin-left:6px;">' . implode(' ', $teile) . '</span>' : '';
+    return $teile ? '<span style="white-space:nowrap; margin-left:6px; font-size:12px; color:var(--text-muted);">Ich: ' . implode(' ', $teile) . '</span>' : '';
 }
 
 /**
