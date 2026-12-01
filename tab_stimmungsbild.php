@@ -84,11 +84,15 @@ $hauptantraege = array_filter(
             $eigene_beteiligung = $darf_teilnehmen ? get_eigene_beteiligung($pdo, $jahr, $antrag_id, $mitglied['MNr']) : null;
             $anzahl_unterstuetzer = zaehle_unterstuetzungen($pdo, $jahr, $antrag_id);
             $platzhalter = stimmungsbild_platzhalter($pdo, $jahr, $antrag_id, $ist_redaktion, $frist_abgelaufen, $eigenes !== null, $config);
+            $mitantragsteller = get_mitantragsteller($pdo, $jahr, $antrag_id);
+            $mitantragsteller_namen = implode(', ', array_map(fn($m) => trim($m['Vorname'] . ' ' . $m['Name']), $mitantragsteller));
             ?>
             <details class="top-item" style="margin-bottom:10px;">
                 <summary class="stimmungsbild-titel">
                     <?= h($a['Nr']) ?> — <?= h($a['Titeltext']) ?>
-                    <span style="font-weight:400; font-size:12px;">(<?= h(antragsteller_name($a)) ?>)</span>
+                    <span style="font-weight:400; font-size:12px;">
+                        (<?= h(antragsteller_name($a)) ?><?= $mitantragsteller_namen !== '' ? ', ' . h($mitantragsteller_namen) : '' ?>)
+                    </span>
                 </summary>
                 <div class="stimmungsbild-text">
                     <?= mb_strlen($a['Text'] ?? '') < 300 ? format_antragstext($a['Text']) : format_antragstext(mb_substr($a['Text'], 0, 300) . ' …') ?>
