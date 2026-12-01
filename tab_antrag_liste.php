@@ -58,14 +58,16 @@ $schluessel = $mitglied['Schluessel'] ?? '';
             $eigenes = $schluessel !== '' ? get_eigenes_votum($pdo, $jahr, $antrag_id, $schluessel) : null;
             ?>
             <a href="?tab=antrag_liste&id=<?= $antrag_id ?>" class="top-row" style="display:block; text-decoration:none; color:inherit;">
-                <div>
-                    <span class="top-nr"><?= h($a['Nr']) ?></span>
-                    <span class="top-title"><?= h($a['Titeltext']) ?></span>
+                <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
+                    <span>
+                        <span class="top-nr"><?= h($a['Nr']) ?></span>
+                        <span class="top-title"><?= h($a['Titeltext']) ?></span>
+                    </span>
+                    <?= eigene_beteiligung_symbole($eigene_beteiligung, $eigenes) ?>
                 </div>
                 <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
                     (<?= h(antragsteller_name($a)) ?><?= $anzahl_mitantragsteller > 0 ? ' +' . $anzahl_mitantragsteller : '' ?>)
                 </div>
-                <?= eigene_beteiligung_symbole($eigene_beteiligung, $eigenes) ?>
                 <div style="text-align:right; margin-top:2px;">
                     <span class="badge"><?= antrag_wurde_abgestimmt($a) ? h($a['Ergebnis']) : 'zeigen' ?></span>
                 </div>

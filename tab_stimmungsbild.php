@@ -89,11 +89,15 @@ $hauptantraege = array_filter(
             ?>
             <details class="top-item" style="margin-bottom:10px;">
                 <summary class="stimmungsbild-titel">
-                    <?= h($a['Nr']) ?> — <?= h($a['Titeltext']) ?>
-                    <span style="font-weight:400; font-size:12px;">
-                        (<?= h(antragsteller_name($a)) ?><?= $mitantragsteller_namen !== '' ? ', ' . h($mitantragsteller_namen) : '' ?>)
-                    </span>
-                    <?= eigene_beteiligung_symbole($eigene_beteiligung, $eigenes) ?>
+                    <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
+                        <span>
+                            <?= h($a['Nr']) ?> — <?= h($a['Titeltext']) ?>
+                            <span style="font-weight:400; font-size:12px;">
+                                (<?= h(antragsteller_name($a)) ?><?= $mitantragsteller_namen !== '' ? ', ' . h($mitantragsteller_namen) : '' ?>)
+                            </span>
+                        </span>
+                        <?= eigene_beteiligung_symbole($eigene_beteiligung, $eigenes) ?>
+                    </div>
                 </summary>
                 <div class="stimmungsbild-text">
                     <?= mb_strlen($a['Text'] ?? '') < 300 ? format_antragstext($a['Text']) : format_antragstext(mb_substr($a['Text'], 0, 300) . ' …') ?>
@@ -128,9 +132,11 @@ $hauptantraege = array_filter(
                     $f_platzhalter = stimmungsbild_platzhalter($pdo, $jahr, $folge_id, $ist_redaktion, $frist_abgelaufen, $f_eigenes !== null, $config);
                     ?>
                     <div style="margin-top:10px; padding-top:8px; border-top:1px dotted var(--border-color);">
-                        <div style="font-weight:600; font-size:12.5px; margin-bottom:4px;">
-                            <?= (int)$f['Art'] === ANTRAG_ART_AENDERUNG ? 'Änderungsantrag' : 'Verfahrensantrag' ?>
-                            <?= h($f['Nr']) ?> — <?= h($f['Titeltext']) ?>
+                        <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-weight:600; font-size:12.5px; margin-bottom:4px;">
+                            <span>
+                                <?= (int)$f['Art'] === ANTRAG_ART_AENDERUNG ? 'Änderungsantrag' : 'Verfahrensantrag' ?>
+                                <?= h($f['Nr']) ?> — <?= h($f['Titeltext']) ?>
+                            </span>
                             <?= eigene_beteiligung_symbole(null, $f_eigenes) ?>
                         </div>
                         <?php render_votum_felder($f_summe_wichtig, $f_summe_votum, $f_eigenes, $darf_teilnehmen, "wichtig[$folge_id]", "votum[$folge_id]", $f_platzhalter); ?>
