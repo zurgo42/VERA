@@ -123,15 +123,19 @@ $schluessel_sb = $mitglied['Schluessel'] ?? '';
     <div class="top-list">
         <?php foreach ($quorum_antraege as $a): ?>
             <div class="top-row" style="display:block; padding:10px 12px; background:#fdeaea; border-left:3px solid var(--danger);">
+                <?php $mitantragsteller_namen = implode(', ', array_map(fn($m) => trim($m['Vorname'] . ' ' . $m['Name']), get_mitantragsteller($pdo, $jahr, (int)$a['ID']))); ?>
                 <strong><?= h($a['Nr']) ?>&nbsp;&nbsp;<?= h($a['Titeltext']) ?></strong>
-                <div style="font-size:12px; color:var(--text-muted);">von <?= h(antragsteller_name($a)) ?></div>
+                <div style="font-size:12px; color:var(--text-muted);">von <?= h(antragsteller_name($a)) ?><?= $mitantragsteller_namen !== '' ? ', ' . h($mitantragsteller_namen) : '' ?></div>
                 <p style="color:var(--danger); font-weight:600; font-size:13px; margin:6px 0 0;">
                     Dieser Antrag hat die notwendige Unterstützung nicht erreicht und wird daher nicht behandelt.
                 </p>
             </div>
         <?php endforeach; ?>
         <?php foreach ($hauptantraege as $a): ?>
-            <?php $gem = $a['Gem'] !== null ? (int)$a['Gem'] : null; ?>
+            <?php
+            $gem = $a['Gem'] !== null ? (int)$a['Gem'] : null;
+            $mitantragsteller_namen = implode(', ', array_map(fn($m) => trim($m['Vorname'] . ' ' . $m['Name']), get_mitantragsteller($pdo, $jahr, (int)$a['ID'])));
+            ?>
             <div class="top-row" style="display:block; padding:10px 12px;<?= $gem !== null ? ' background:var(--bg-tertiary);' : '' ?>">
                 <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:baseline;">
                     <span>
@@ -141,7 +145,7 @@ $schluessel_sb = $mitglied['Schluessel'] ?? '';
                         <?php endif; ?>
                     </span>
                 </div>
-                <div style="font-size:12px; color:var(--text-muted);">von <?= h(antragsteller_name($a)) ?></div>
+                <div style="font-size:12px; color:var(--text-muted);">von <?= h(antragsteller_name($a)) ?><?= $mitantragsteller_namen !== '' ? ', ' . h($mitantragsteller_namen) : '' ?></div>
 
                 <?php if ($auswahl['kurz'] || $auswahl['text']): ?>
                     <div style="margin-top:6px; font-size:13px;">
