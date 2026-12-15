@@ -69,10 +69,10 @@ $schluessel = $mitglied['Schluessel'] ?? '';
                 <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
                     (<?= h(antragsteller_name($a)) ?><?= $anzahl_mitantragsteller > 0 ? ' +' . $anzahl_mitantragsteller : '' ?>)
                 </div>
-                <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-                    <?= $anzahl_unterstuetzer === 1 ? '1 Mitglied möchte' : $anzahl_unterstuetzer . ' Mitglieder möchten' ?>, dass dieser Antrag auf der MV behandelt wird
-                </div>
-                <div style="text-align:right; margin-top:2px;">
+                <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-top:2px;">
+                    <span style="font-size:12px; color:var(--text-muted);">
+                        <?= $anzahl_unterstuetzer === 1 ? '1 Mitglied möchte' : $anzahl_unterstuetzer . ' Mitglieder möchten' ?>, dass dieser Antrag auf der MV behandelt wird
+                    </span>
                     <span class="badge"><?= antrag_wurde_abgestimmt($a) ? h($a['Ergebnis']) : 'zeigen' ?></span>
                 </div>
             </a>
