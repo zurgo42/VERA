@@ -54,6 +54,7 @@ $schluessel = $mitglied['Schluessel'] ?? '';
             <?php
             $antrag_id = (int)$a['ID'];
             $anzahl_mitantragsteller = count(get_mitantragsteller($pdo, $jahr, $antrag_id));
+            $anzahl_unterstuetzer = zaehle_unterstuetzungen($pdo, $jahr, $antrag_id);
             $eigene_beteiligung = $mitglied ? get_eigene_beteiligung($pdo, $jahr, $antrag_id, $mitglied['MNr']) : null;
             $eigenes = $schluessel !== '' ? get_eigenes_votum($pdo, $jahr, $antrag_id, $schluessel) : null;
             ?>
@@ -67,6 +68,9 @@ $schluessel = $mitglied['Schluessel'] ?? '';
                 </div>
                 <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
                     (<?= h(antragsteller_name($a)) ?><?= $anzahl_mitantragsteller > 0 ? ' +' . $anzahl_mitantragsteller : '' ?>)
+                </div>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
+                    <?= $anzahl_unterstuetzer === 1 ? '1 Mitglied möchte' : $anzahl_unterstuetzer . ' Mitglieder möchten' ?>, dass dieser Antrag auf der MV behandelt wird
                 </div>
                 <div style="text-align:right; margin-top:2px;">
                     <span class="badge"><?= antrag_wurde_abgestimmt($a) ? h($a['Ergebnis']) : 'zeigen' ?></span>
