@@ -84,10 +84,10 @@ function beam_tabellen_sicherstellen(PDO $pdo): void {
  * die Rechteprüfung unabhängig davon, über welchen der VERA-Logins die
  * Anmeldung tatsächlich zustande kam.
  *
- * Berechtigt, die Steuerung zu bedienen, ist, wer `aktiv > 13` hat
- * (Funktionsstufe, siehe RECHTE.md in der Mitgliederverwaltung: RL/VA ab
- * 14/17, GF 18, Vorstand 19) oder `is_admin` gesetzt hat ("darf immer
- * alles, damit sich niemand aussperren kann").
+ * Berechtigt, die Steuerung zu bedienen, ist, wer im aktuellen Versammlungsjahr
+ * Redaktion (Rolle 9), Technik (Rolle 1) oder Vorstand ist - oder `is_admin`
+ * gesetzt hat ("darf immer alles, damit sich niemand aussperren kann").
+ * Die allgemeine Stufe `aktiv` zaehlt hier bewusst nicht.
  */
 function beam_aktuelle_rechte(PDO $pdo): array {
     $leer = ['eingeloggt' => false, 'member_id' => 0, 'name' => '', 'aktiv' => 0, 'is_admin' => false, 'darf_steuern' => false];
@@ -111,13 +111,24 @@ function beam_aktuelle_rechte(PDO $pdo): array {
     }
     $aktiv = (int)$row['aktiv'];
     $istAdmin = (bool)$row['is_admin'];
+    $darfRolle = false;
+    $mnr = get_aktuelle_mnr($pdo);
+    if ($mnr !== '') {
+        $jahr = get_aktuelles_jahr($pdo);
+        $stmt = $pdo->prepare('SELECT Red, Vorstand FROM `mvmitglieder_' . $jahr . '` WHERE MNr = ? LIMIT 1');
+        $stmt->execute([$mnr]);
+        $mv = $stmt->fetch();
+        if ($mv) {
+            $darfRolle = !empty($mv['Vorstand']) || (bool)array_intersect([1, 9], mv_rollen_der_person($pdo, $jahr, $mnr, (int)$mv['Red']));
+        }
+    }
     return [
         'eingeloggt' => true,
         'member_id' => (int)$row['member_id'],
         'name' => trim($row['first_name'] . ' ' . $row['last_name']),
         'aktiv' => $aktiv,
         'is_admin' => $istAdmin,
-        'darf_steuern' => $aktiv > 13 || $istAdmin,
+        'darf_steuern' => $darfRolle || $istAdmin,
     ];
 }
 

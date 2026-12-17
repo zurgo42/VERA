@@ -3,7 +3,7 @@
  * index.php - Projektliste von BEAM (siehe dokumentation/BEAM.md): eigene
  * sowie, bei Admin-Rechten, alle Projekte; neue Projekte anlegen. Zugriff
  * setzt eine bestehende familienweite SSO-Sitzung voraus (kein eigenes
- * Login) und `aktiv > 13`/`is_admin` (siehe beam_aktuelle_rechte()).
+ * Login) und Rolle Redaktion/Technik/Vorstand oder `is_admin` (siehe beam_aktuelle_rechte()).
  */
 
 require_once __DIR__ . '/../session_config.php';
