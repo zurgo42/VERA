@@ -60,7 +60,7 @@ function get_aktuelles_mitglied(PDO $pdo, int $jahr): ?array {
     $stmt = $pdo->prepare("SELECT * FROM `$tabelle` WHERE MNr = ? LIMIT 1");
     $stmt->execute([$mnr]);
     $row = $stmt->fetch();
-    return $row ?: null;
+    return $row ? mitglied_rollen_anreichern($pdo, $jahr, $row) : null;
 }
 
 /**
@@ -68,35 +68,35 @@ function get_aktuelles_mitglied(PDO $pdo, int $jahr): ?array {
  * Prozesskatalog / Kernprozesse-Dokumentation)
  */
 function ist_redaktion(?array $mitglied): bool {
-    return $mitglied !== null && (int)($mitglied['Red'] ?? 0) === 9;
+    return mitglied_hat_rolle($mitglied, [9]);
 }
 
 /**
  * Darf die Beamersteuerung bedienen (eigene Seite, siehe
- * tab_beamersteuerung.php) - ausdrücklich nur Technik/Beamer-Team (Red=1)
- * und Redaktionsteam (Red=9, siehe get_rollen()), nicht Versammlungsleitung
- * oder Protokollführung.
+ * tab_beamersteuerung.php) - ausdrücklich nur Technik/Beamer-Team (Rolle 1),
+ * Redaktionsteam (Rolle 9, siehe get_rollen()) und Vorstand dieses Jahres
+ * sowie is_admin (global) - nicht Versammlungsleitung oder Protokollführung
+ * und nicht über die allgemeine Stufe aktiv.
  */
 function ist_beamersteuerung_berechtigt(?array $mitglied): bool {
-    return $mitglied !== null && in_array((int)($mitglied['Red'] ?? 0), [1, 9], true);
+    return $mitglied !== null && (mitglied_hat_rolle($mitglied, [1, 9]) || !empty($mitglied['Vorstand']) || !empty($mitglied['is_admin']));
 }
 
 /**
  * Darf Stimmkarten am Ein-/Ausgang entwerten (siehe abstimmen.php,
  * vote_token_ungueltig_machen()) - ausdrücklich eine eigene, von der
- * Beamersteuerung getrennte Rolle (Red = 6, "Ein-/Ausgang-Team", siehe
+ * Beamersteuerung getrennte Rolle (Rolle 6, "Ein-/Ausgang-Team", siehe
  * get_rollen()): die Personen am Einlass/Ausgang sind in der Praxis nicht
- * dieselben wie das Technik/Beamer-Team. Red > 5 greift bewusst auch für
- * das Redaktionsteam (Red = 9) mit, das ohnehin alles darf.
+ * dieselben wie das Technik/Beamer-Team. Gilt auch für das Redaktionsteam
+ * (Rolle 9), das ohnehin alles darf.
  */
 function ist_ein_ausgang_berechtigt(?array $mitglied): bool {
-    return $mitglied !== null && (int)($mitglied['Red'] ?? 0) > 5;
+    return mitglied_hat_rolle($mitglied, [6, 9]);
 }
 
 /**
- * Rollen, die ueber das bestehende Feld mvmitglieder.Red abgebildet werden.
- * Bewusst wenig Rechteverwaltung (siehe Konzeption) - ein Zahlenfeld statt
- * eines eigenen Berechtigungssystems.
+ * Rollen je Versammlungsjahr (Tabelle mvrollen, mehrere je Person moeglich;
+ * Altwert: mvmitglieder.Red). Bewusst wenig Rechteverwaltung (siehe Konzeption).
  *
  * ANNAHME aus der Datenmodell-Analyse: Beamer-Team entspricht dem dort
  * dokumentierten Wert "Technik" (1) - bitte korrigieren, falls das nicht

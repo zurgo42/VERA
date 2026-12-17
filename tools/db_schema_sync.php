@@ -80,6 +80,7 @@ try {
     echo '<h3>Jahresabhängig (' . h((string)$jahr) . ')</h3>';
     $jahresabhaengig = [
         'Mitgliedertabelle'   => fn() => mvmitglieder_tabelle_sicherstellen($pdo, $jahr),
+        'Rollen je Jahr'      => fn() => mvrollen_sicherstellen($pdo, $jahr),
         'Anträge-Tabelle'     => fn() => antrag_spalten_sicherstellen($pdo, $jahr),
         'Protokoll-Tabelle'   => fn() => mvlogs_tabelle_sicherstellen($pdo, $jahr),
         'Unterstützungen'     => fn() => unterst_tabelle_sicherstellen($pdo, $jahr),

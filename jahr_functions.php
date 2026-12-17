@@ -127,7 +127,7 @@ function jahr_freigeben(PDO $pdo, int $jahr): void {
 
 /**
  * Uebernimmt aus dem Vorjahr nur die Mitglieder mit Rolle und/oder
- * Vorstandsamt (Red <> 0 ODER Vorstand <> 0) ins neue Jahr - mit ihren
+ * Vorstandsamt (Red <> 0 ODER Vorstand <> 0, bzw. Eintrag in mvrollen) ins neue Jahr - mit ihren
  * bisherigen Rechten, aber Datum = jetzt (Erstellungsdatum des neuen
  * Jahres statt des alten Zugriffsdatums). Alle anderen Mitgliedseintraege
  * des Vorjahres werden bewusst NICHT uebernommen (siehe Klassenkommentar
@@ -141,6 +141,13 @@ function mvmitglieder_funktionstraeger_uebernehmen(PDO $pdo, string $alt, string
          FROM `$alt` WHERE Red <> 0 OR Vorstand <> 0"
     );
     $stmt->execute([date('Y-m-d H:i:s')]);
+    // Rollen (mehrere je Person) gelten je Jahr: die des Vorjahres mit uebernehmen
+    $j_alt = (int)substr($alt, strrpos($alt, '_') + 1);
+    $j_neu = (int)substr($neu_name, strrpos($neu_name, '_') + 1);
+    if ($j_alt > 0 && $j_neu > 0 && mvrollen_sicherstellen($pdo, $j_alt)) {
+        $pdo->prepare('INSERT IGNORE INTO mvrollen (jahr, MNr, rolle) SELECT ?, MNr, rolle FROM mvrollen WHERE jahr = ? AND rolle > 0')->execute([$j_neu, $j_alt]);
+        $pdo->prepare('INSERT IGNORE INTO mvrollen (jahr, MNr, rolle) VALUES (?, ?, -1)')->execute([$j_neu, '']);
+    }
 }
 
 /**
