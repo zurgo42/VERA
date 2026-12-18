@@ -268,6 +268,19 @@ $basisUrl = beam_basis_url();
         <input type="hidden" name="aktion" value="stimmkarten_loeschen">
         <button type="submit" class="btn btn-secondary" style="padding:6px 12px; font-size:12.5px;">Stimmkarten-Pool löschen</button>
     </form>
+    <p style="font-size:12.5px; color:var(--text-secondary); margin-top:10px;">
+        Papier-Stimmkarten (DIN A5 quer, ohne QR-Code) für Teilnehmende ohne Smartphone bzw. nach
+        einem Geräte-/Akkuausfall - auf andersfarbigem Papier drucken, vorab in ausreichender Menge
+        bereitlegen. Tausch während der Versammlung läuft über dieselbe Funktion wie beim
+        vorzeitigen Verlassen (QR-Code am Einlass entwerten).
+    </p>
+    <form method="post" action="process_steuerung.php" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <?= csrf_field() ?>
+        <input type="hidden" name="projekt" value="<?= $projektId ?>">
+        <input type="hidden" name="aktion" value="papierkarten_erzeugen">
+        <input type="number" name="anzahl" value="10" min="1" max="2000" style="width:100px; padding:6px;">
+        <button type="submit" class="btn btn-secondary" style="padding:6px 12px; font-size:12.5px;">Papier-Stimmkarten erzeugen</button>
+    </form>
 </div>
 
 <div class="card">
@@ -360,6 +373,12 @@ $basisUrl = beam_basis_url();
             <input type="hidden" name="projekt" value="<?= $projektId ?>">
             <input type="hidden" name="aktion" value="abstimmung_beenden">
             <input type="hidden" name="round_id" value="<?= (int)$vote_round['round_id'] ?>">
+            <?php if (!$ist_wahl): ?>
+                <span style="font-size:12px; color:var(--text-secondary); margin-right:6px;">Papier-Stimmen dazu:</span>
+                <label style="font-size:12px; margin-right:4px;">Für <input type="number" name="papier_ja" value="0" min="0" style="width:55px; padding:3px;"></label>
+                <label style="font-size:12px; margin-right:4px;">Gegen <input type="number" name="papier_nein" value="0" min="0" style="width:55px; padding:3px;"></label>
+                <label style="font-size:12px; margin-right:8px;">Enthaltung <input type="number" name="papier_enthaltung" value="0" min="0" style="width:55px; padding:3px;"></label>
+            <?php endif; ?>
             <button type="submit" class="btn" style="padding:6px 12px; font-size:12.5px;"><?= $ist_wahl ? 'Wahl' : 'Abstimmung' ?> beenden</button>
         </form>
         <?php if ($vote_timer_auto_beenden_an && $bs_daten['vote_timer_rest'] !== null): ?>
@@ -411,6 +430,12 @@ $basisUrl = beam_basis_url();
             <input type="hidden" name="projekt" value="<?= $projektId ?>">
             <input type="hidden" name="aktion" value="abstimmung_auswerten">
             <input type="hidden" name="round_id" value="<?= (int)$vote_wartend['round_id'] ?>">
+            <?php if (!$ist_wahl): ?>
+                <span style="font-size:12px; color:var(--text-secondary); margin-right:6px;">Papier-Stimmen dazu:</span>
+                <label style="font-size:12px; margin-right:4px;">Für <input type="number" name="papier_ja" value="0" min="0" style="width:55px; padding:3px;"></label>
+                <label style="font-size:12px; margin-right:4px;">Gegen <input type="number" name="papier_nein" value="0" min="0" style="width:55px; padding:3px;"></label>
+                <label style="font-size:12px; margin-right:8px;">Enthaltung <input type="number" name="papier_enthaltung" value="0" min="0" style="width:55px; padding:3px;"></label>
+            <?php endif; ?>
             <button type="submit" class="btn" style="padding:6px 12px; font-size:12.5px;">Auswerten</button>
         </form>
     <?php else: ?>

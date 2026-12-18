@@ -15,6 +15,34 @@ require_once __DIR__ . '/abstimmung_functions.php';
 $basisUrl = trim($config['abstimmung_basis_url'] ?? '');
 $anzahlBisher = vote_tokens_anzahl($pdo, $jahr);
 ?>
+<h3>Papier-Stimmkarten erzeugen</h3>
+<p style="color:var(--text-secondary); font-size:13.5px;">
+    Erzeugt eine PDF-Sammeldatei mit je einer Papier-Stimmkarte (DIN A5 quer) pro Seite - ohne
+    QR-Code, für Teilnehmende ohne Smartphone bzw. nach einem Geräte-/Akkuausfall während der
+    Versammlung. Auf andersfarbigem Papier drucken, damit sie sich optisch klar von den
+    elektronischen Stimmkarten unterscheiden, und vorab in ausreichender Menge bereitlegen. Ein
+    Tausch während der Versammlung läuft über dieselbe Funktion wie beim vorzeitigen Verlassen
+    (QR-Code am Einlass entwerten, siehe <a href="?tab=beamersteuerung">Beamersteuerung</a>) - dafür
+    ist hier nichts weiter einzustellen.
+</p>
+<form method="post" style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; margin-bottom:12px;">
+    <?= csrf_field() ?>
+    <input type="hidden" name="bereich" value="abstimmung">
+    <input type="hidden" name="aktion" value="papierkarten_erzeugen">
+    <div class="form-group">
+        <label>Anzahl Papier-Stimmkarten</label>
+        <input type="number" name="anzahl" value="10" min="1" max="2000" style="width:120px; padding:7px 10px;">
+    </div>
+    <button type="submit" class="btn">Papier-Stimmkarten erzeugen</button>
+</form>
+<?php $papierPdfs = vote_papier_pdf_liste(); if ($papierPdfs): ?>
+    <ul>
+        <?php foreach ($papierPdfs as $datei): ?>
+            <li><a href="abstimmung_pdf.php?datei=<?= h(urlencode($datei)) ?>"><?= h($datei) ?></a></li>
+        <?php endforeach; ?>
+    </ul>
+<?php endif; ?>
+
 <h3>Stimmkarten erzeugen</h3>
 <p style="color:var(--text-secondary); font-size:13.5px;">
     Erzeugt eine PDF-Sammeldatei mit vier Stimmkarten (QR-Code) je DIN-A4-Seite zum Ausdrucken und

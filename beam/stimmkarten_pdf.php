@@ -22,7 +22,7 @@ if (!$rechte['eingeloggt'] || !$rechte['darf_steuern']) {
 
 $datei = basename((string)($_GET['datei'] ?? ''));
 $pfad = vote_storage_dir() . '/' . $datei;
-if ($datei === '' || !preg_match('/^stimmkarten-(\d+-)?\d{8}-\d{6}\.pdf$/', $datei) || !is_file($pfad)) {
+if ($datei === '' || !preg_match('/^(stimmkarten|papierkarten)-(\d+-)?\d{8}-\d{6}\.pdf$/', $datei) || !is_file($pfad)) {
     http_response_code(404);
     die('Datei nicht gefunden.');
 }

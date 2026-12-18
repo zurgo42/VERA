@@ -192,7 +192,10 @@ switch ($aktion) {
     // tab_beamersteuerung.php).
     case 'abstimmung_beenden':
         $round_id = (int)($_POST['round_id'] ?? 0);
-        [$text, $fehler] = beamer_runde_beenden_und_auswerten($pdo, $jahr, $mitglied, $round_id);
+        $papier_ja = max(0, (int)($_POST['papier_ja'] ?? 0));
+        $papier_nein = max(0, (int)($_POST['papier_nein'] ?? 0));
+        $papier_enthaltung = max(0, (int)($_POST['papier_enthaltung'] ?? 0));
+        [$text, $fehler] = beamer_runde_beenden_und_auswerten($pdo, $jahr, $mitglied, $round_id, false, $papier_ja, $papier_nein, $papier_enthaltung);
         if ($fehler !== '') {
             $_SESSION['admin_fehler'] = $fehler;
         } else {
@@ -202,8 +205,11 @@ switch ($aktion) {
 
     case 'abstimmung_auswerten':
         $round_id = (int)($_POST['round_id'] ?? 0);
+        $papier_ja = max(0, (int)($_POST['papier_ja'] ?? 0));
+        $papier_nein = max(0, (int)($_POST['papier_nein'] ?? 0));
+        $papier_enthaltung = max(0, (int)($_POST['papier_enthaltung'] ?? 0));
         $round_vorher = vote_round_get($pdo, $round_id);
-        [$text, $fehler] = beamer_runde_ergebnis_auswerten($pdo, $jahr, $mitglied, $round_id);
+        [$text, $fehler] = beamer_runde_ergebnis_auswerten($pdo, $jahr, $mitglied, $round_id, false, $papier_ja, $papier_nein, $papier_enthaltung);
         if ($fehler !== '') {
             $_SESSION['admin_fehler'] = $fehler;
         } else {

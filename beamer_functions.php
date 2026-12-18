@@ -265,10 +265,13 @@ function beamer_akklamation_setzen(PDO $pdo, int $jahr): void {
  * nachdem, ob die Runde eine wahlgang_id trägt. $automatisch: true, wenn
  * dies durch Timer-Ablauf statt durch einen Klick ausgelöst wurde (siehe
  * beamer_abstimmung_timer_abgelaufen_pruefen()) - wirkt sich nur auf den
- * Log-Text aus. Gibt [Ergebnistext, Fehlertext] zurück (einer davon immer
+ * Log-Text aus. $papierJa/$papierNein/$papierEnthaltung: von Hand gezählte
+ * Papier-Stimmen dieser Runde (siehe vote_round_auswerten()) - nur bei
+ * einfachen Abstimmungen relevant, bei einer Wahl (wahlgang_id gesetzt)
+ * ohne Wirkung. Gibt [Ergebnistext, Fehlertext] zurück (einer davon immer
  * '').
  */
-function beamer_runde_ergebnis_auswerten(PDO $pdo, int $jahr, ?array $mitglied, int $roundId, bool $automatisch = false): array {
+function beamer_runde_ergebnis_auswerten(PDO $pdo, int $jahr, ?array $mitglied, int $roundId, bool $automatisch = false, int $papierJa = 0, int $papierNein = 0, int $papierEnthaltung = 0): array {
     $round_vorher = vote_round_get($pdo, $roundId);
     $suffix = $automatisch ? ' (automatisch, Timer abgelaufen)' : '';
     if (!empty($round_vorher['wahlgang_id'])) {
@@ -292,11 +295,13 @@ function beamer_runde_ergebnis_auswerten(PDO $pdo, int $jahr, ?array $mitglied, 
         beamer_protokoll_schreiben($jahr, 'Ergebnis ' . ($wahlgang['bezeichnung'] ?? 'Wahl') . ': ' . $text);
         return [$text, ''];
     }
-    [$ergebnis, $fehler] = vote_round_auswerten($pdo, $roundId);
+    [$ergebnis, $fehler] = vote_round_auswerten($pdo, $roundId, $papierJa, $papierNein, $papierEnthaltung);
     if ($fehler) {
         return ['', $fehler];
     }
-    $text = 'Ja ' . $ergebnis['ja'] . ', Nein ' . $ergebnis['nein'] . ', Enthaltung ' . $ergebnis['enthaltung'] . '.';
+    $papierSumme = $papierJa + $papierNein + $papierEnthaltung;
+    $text = 'Ja ' . $ergebnis['ja'] . ', Nein ' . $ergebnis['nein'] . ', Enthaltung ' . $ergebnis['enthaltung'] . '.'
+        . ($papierSumme > 0 ? ' (davon ' . $papierSumme . ' Papier: Ja ' . $papierJa . ', Nein ' . $papierNein . ', Enthaltung ' . $papierEnthaltung . ')' : '');
     mv_log($pdo, $jahr, $mitglied, 'Abstimmung ausgewertet' . $suffix, 'Runde ' . $roundId . ': ' . $text);
     beamer_ergebnis_merken($pdo, $jahr, $roundId);
     beamer_protokoll_schreiben($jahr, 'Abstimmungsergebnis: ' . $text);
@@ -310,9 +315,11 @@ function beamer_runde_ergebnis_auswerten(PDO $pdo, int $jahr, ?array $mitglied, 
  * automatische Auswertung ausnahmsweise fehl, bleibt die Runde
  * "geschlossen" stehen und der Fallback-Button in tab_beamersteuerung.php
  * ("Auswerten", ruft beamer_runde_ergebnis_auswerten() direkt auf) bleibt
- * sichtbar. Gibt [Erfolgstext, Fehlertext] zurück (einer davon immer '').
+ * sichtbar. $papierJa/$papierNein/$papierEnthaltung: siehe
+ * beamer_runde_ergebnis_auswerten(). Gibt [Erfolgstext, Fehlertext] zurück
+ * (einer davon immer '').
  */
-function beamer_runde_beenden_und_auswerten(PDO $pdo, int $jahr, ?array $mitglied, int $roundId, bool $automatisch = false): array {
+function beamer_runde_beenden_und_auswerten(PDO $pdo, int $jahr, ?array $mitglied, int $roundId, bool $automatisch = false, int $papierJa = 0, int $papierNein = 0, int $papierEnthaltung = 0): array {
     $round_vorher = vote_round_get($pdo, $roundId);
     $fehler = vote_round_beenden($pdo, $roundId);
     if ($fehler) {
@@ -323,7 +330,7 @@ function beamer_runde_beenden_und_auswerten(PDO $pdo, int $jahr, ?array $mitglie
     $einheit = $ist_wahl ? 'Teilnehmer:in(nen)' : 'Stimme(n)';
     $suffix = $automatisch ? ' (automatisch, Timer abgelaufen)' : '';
     mv_log($pdo, $jahr, $mitglied, ($ist_wahl ? 'Wahl' : 'Abstimmung') . ' beendet' . $suffix, 'Runde ' . $roundId . ', ' . $anzahl . ' ' . $einheit);
-    [$text, $auswertungFehler] = beamer_runde_ergebnis_auswerten($pdo, $jahr, $mitglied, $roundId, $automatisch);
+    [$text, $auswertungFehler] = beamer_runde_ergebnis_auswerten($pdo, $jahr, $mitglied, $roundId, $automatisch, $papierJa, $papierNein, $papierEnthaltung);
     if ($auswertungFehler !== '') {
         return [($ist_wahl ? 'Wahl' : 'Abstimmung') . ' beendet (' . $anzahl . ' ' . $einheit . '). Automatische Auswertung fehlgeschlagen: ' . $auswertungFehler . ' Bitte erneut auswerten.', ''];
     }

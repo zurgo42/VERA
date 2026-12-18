@@ -463,6 +463,155 @@ function vote_stimmkarten_erzeugen(PDO $pdo, int $jahr, int $anzahl, string $bas
     return [$filename, ''];
 }
 
+/**
+ * Zeichnet eine gestrichelte Linie - FPDF kennt keine Strichelung nativ.
+ * Für die Abtrenn-/Perforationslinien auf der Papier-Stimmkarte (siehe
+ * vote_pdf_papierkarte()), damit optisch klar ist, wo geschnitten/
+ * abgerissen werden kann.
+ */
+function vote_pdf_gestrichelte_linie(FPDF $pdf, float $x1, float $y1, float $x2, float $y2, float $strich = 2.5, float $luecke = 1.5): void {
+    $laenge = sqrt(($x2 - $x1) ** 2 + ($y2 - $y1) ** 2);
+    if ($laenge <= 0) return;
+    $dx = ($x2 - $x1) / $laenge;
+    $dy = ($y2 - $y1) / $laenge;
+    for ($pos = 0.0; $pos < $laenge; $pos += $strich + $luecke) {
+        $ende = min($pos + $strich, $laenge);
+        $pdf->Line($x1 + $dx * $pos, $y1 + $dy * $pos, $x1 + $dx * $ende, $y1 + $dy * $ende);
+    }
+}
+
+/**
+ * Eine Papier-Stimmkarte (eine volle DIN-A5-Seite quer, 210x148mm) für
+ * Teilnehmende ohne Smartphone bzw. nach einem Geräte-/Akkuausfall während
+ * der Versammlung - Tausch gegen die elektronische Stimmkarte läuft über
+ * dieselbe "Austritt"-Funktion wie beim vorzeitigen Verlassen
+ * (vote_token_ungueltig_machen(), siehe abstimmen.php): die abgegebene
+ * QR-Karte wird entwertet, die Papierkarte wird dafür ausgehändigt (und
+ * umgekehrt). Ein Wechsel ist nur zwischen zwei Runden zulässig, nie während
+ * eine Runde offen ist.
+ *
+ * Anders als die elektronische Stimmkarte komplett ohne Token/DB-Bezug -
+ * alle Papier-Stimmkarten sind identisch und untereinander austauschbar:
+ * - Linke Hälfte: Stimmkarten-Identität, für offene Abstimmungen gedacht
+ *   (von der Versammlungsleitung per Handzeichen auf Zuruf gezählt, siehe
+ *   vote_round_auswerten()).
+ * - Rechte Hälfte: fünf nummerierte, abtrennbare Stimmzettel mit
+ *   Ja/Nein/Enthaltung zum Ankreuzen, für geheime Abstimmungen (vor
+ *   Rundenstart austeilen/nach Rundenende einsammeln und von Hand
+ *   auszählen - das Ergebnis fließt ebenfalls über vote_round_auswerten()
+ *   ein).
+ *
+ * Wird auf andersfarbigem Papier gedruckt (optische Unterscheidbarkeit von
+ * der elektronischen Stimmkarte) und vorab in ausreichender Menge bereit
+ * gelegt - siehe vote_papierkarten_erzeugen().
+ */
+function vote_pdf_papierkarte(FPDF $pdf, string $titel, string $logoDatei = ''): void {
+    $breite = 210; $hoehe = 148;
+    $pdf->Rect(1, 1, $breite - 2, $hoehe - 2);
+    vote_pdf_gestrichelte_linie($pdf, 105, 3, 105, $hoehe - 3);
+
+    // --- linke Hälfte: Stimmkarten-Identität ---
+    $linksX = 6;
+    $linksBreite = 105 - $linksX - 4;
+    $cursorY = 6;
+    if ($logoDatei !== '') {
+        [$logoBreite, $logoHoehe] = vote_pdf_logo_groesse($logoDatei, 28, 15);
+        if ($logoBreite > 0) {
+            $pdf->Image($logoDatei, $linksX + ($linksBreite - $logoBreite) / 2, $cursorY, $logoBreite, $logoHoehe);
+            $cursorY += $logoHoehe + 3;
+        }
+    }
+    $pdf->SetFont('Arial', 'B', 13);
+    $pdf->SetXY($linksX, $cursorY);
+    $pdf->MultiCell($linksBreite, 5.5, vote_pdf_text($titel), 0, 'C');
+    $cursorY = $pdf->GetY() + 5;
+
+    $pdf->SetFont('Arial', 'B', 22);
+    $pdf->SetXY($linksX, $cursorY);
+    $pdf->Cell($linksBreite, 11, vote_pdf_text('Papier-Stimmkarte'), 0, 0, 'C');
+    $cursorY += 16;
+
+    $pdf->SetFont('Arial', '', 10.5);
+    $pdf->SetXY($linksX, $cursorY);
+    $pdf->MultiCell($linksBreite, 5.2, vote_pdf_text(
+        "- Gilt für eine Stimme bei offenen Abstimmungen (Handzeichen auf Zuruf: Für / Gegen / Enthaltung).\n"
+        . "- Bei geheimer Abstimmung stattdessen einen der Stimmzettel rechts ausfüllen, abtrennen und abgeben.\n"
+        . "- Bitte nicht weitergeben: diese Karte gilt für eine Stimme.\n"
+        . "- Bei vorzeitigem Verlassen der Versammlung bitte am Eingang abgeben."
+    ), 0, 'L');
+
+    // --- rechte Hälfte: fünf abtrennbare Stimmzettel ---
+    $rechtsX = 109;
+    $segmentHoehe = $hoehe / 5;
+    $kasten = 6;
+    for ($i = 0; $i < 5; $i++) {
+        $segY = $i * $segmentHoehe;
+        if ($i > 0) {
+            vote_pdf_gestrichelte_linie($pdf, $rechtsX - 2, $segY, $breite - 3, $segY);
+        }
+        $pdf->SetFont('Arial', 'B', 12);
+        $pdf->SetXY($rechtsX, $segY + 3);
+        $pdf->Cell(90, 6, vote_pdf_text('Stimmzettel ' . ($i + 1)), 0, 0, 'L');
+
+        $kastenY = $segY + 14;
+        $pdf->SetFont('Arial', '', 11);
+        foreach ([['Ja', $rechtsX], ['Nein', $rechtsX + 32], ['Enthaltung', $rechtsX + 62]] as [$label, $x]) {
+            $pdf->Rect($x, $kastenY, $kasten, $kasten);
+            $pdf->SetXY($x + $kasten + 2, $kastenY - 1);
+            $pdf->Cell(26, $kasten + 2, vote_pdf_text($label), 0, 0, 'L');
+        }
+    }
+}
+
+/**
+ * Erzeugt $anzahl Papier-Stimmkarten (vote_pdf_papierkarte(), eine je
+ * DIN-A5-Seite quer) als PDF-Sammeldatei - zum Ausdrucken auf andersfarbigem
+ * Papier und vorab in ausreichender Menge bereit zu legen. Anders als
+ * vote_stimmkarten_erzeugen() braucht es dafür weder Tokens noch die
+ * QR-Bibliothek (phpqrcode) - die Karten sind untereinander komplett
+ * identisch und austauschbar, ohne jeden DB-Bezug. Gibt [Dateiname, Fehler]
+ * zurück.
+ */
+function vote_papierkarten_erzeugen(int $jahr, int $anzahl, string $titel, string $logoPfad = ''): array {
+    if ($anzahl < 1 || $anzahl > 2000) return ['', 'Bitte eine Anzahl zwischen 1 und 2000 angeben.'];
+    $fpdf_dir = vote_lib_verzeichnis_suchen(__DIR__, 'fpdf', 'fpdf.php');
+    if ($fpdf_dir === null) return ['', 'FPDF wurde nicht gefunden (erwartet in einem Ordner "fpdf" oberhalb von ' . __DIR__ . ').'];
+    $reporting_vorher = error_reporting(E_ALL & ~E_DEPRECATED);
+    require_once $fpdf_dir . '/fpdf.php';
+    error_reporting($reporting_vorher);
+
+    $logoDatei = '';
+    $logoPfad = trim($logoPfad);
+    if ($logoPfad !== '' && preg_match('/\.(jpe?g|png|gif)$/i', $logoPfad)) {
+        $kandidat = __DIR__ . '/' . ltrim($logoPfad, '/');
+        if (is_file($kandidat)) {
+            $logoDatei = $kandidat;
+        }
+    }
+
+    $pdf = new FPDF('L', 'mm', 'A5');
+    // Die Stimmzettel-Zeilen unten rechts reichen naeher an den Seitenrand
+    // heran als FPDFs Default-Rand (2cm) erlaubt - ohne Abschalten wuerde
+    // FPDF dort automatisch (und fuer diese fest bemessene Karte falsch)
+    // eine neue Seite einfuegen.
+    $pdf->SetAutoPageBreak(false);
+    for ($i = 0; $i < $anzahl; $i++) {
+        $pdf->AddPage();
+        vote_pdf_papierkarte($pdf, $titel, $logoDatei);
+    }
+    $dir = vote_storage_dir();
+    $filename = 'papierkarten-' . $jahr . '-' . date('Ymd-His') . '.pdf';
+    $pdf->Output($dir . '/' . $filename, 'F');
+    return [$filename, ''];
+}
+
+/** Bisher erzeugte Papier-Stimmkarten-PDFs, neueste zuerst (siehe vote_pdf_liste() für die elektronischen Stimmkarten). */
+function vote_papier_pdf_liste(): array {
+    $dateien = glob(vote_storage_dir() . '/papierkarten-*.pdf') ?: [];
+    rsort($dateien);
+    return array_map('basename', $dateien);
+}
+
 // ============================================
 // PHASE 2: ABSTIMMUNGSRUNDE DURCHFÜHREN
 // ============================================
@@ -505,6 +654,17 @@ function vote_rounds_tabelle_sicherstellen(PDO $pdo): void {
         // Kontextwert wie bei mv_vote_tokens.jahr. Bestehende Zeilen bekommen
         // 0 (kein bekannter Kontext).
         ['jahr', 'INT NOT NULL DEFAULT 0'],
+        // Papier-Stimmkarten (siehe vote_pdf_papierkarte()): zusätzlich zur
+        // elektronischen Auszählung von Hand erfasste Stimmen (offene
+        // Abstimmung: Handzeichen auf Zuruf; geheime Abstimmung: die
+        // abtrennbaren Stimmzettel der Papier-Stimmkarte), die bei der
+        // Auswertung (vote_round_auswerten()) zu ja_anzahl/nein_anzahl/
+        // enthaltung_anzahl hinzuaddiert werden. Hier zusätzlich separat
+        // festgehalten, damit die Aufteilung elektronisch/Papier nachträglich
+        // nachvollziehbar bleibt. 0 = keine Papier-Stimmen bei dieser Runde.
+        ['papier_ja', 'INT NOT NULL DEFAULT 0'],
+        ['papier_nein', 'INT NOT NULL DEFAULT 0'],
+        ['papier_enthaltung', 'INT NOT NULL DEFAULT 0'],
     ] as [$spalte, $ddl]) {
         if (!spalte_existiert($pdo, 'mv_vote_rounds', $spalte)) {
             try {
@@ -797,19 +957,34 @@ function vote_csv_liste(): array {
  * (mv_vote_tokens) bleibt für die nächste Runde unverändert bestehen.
  * Schlägt das Schreiben der CSV-Datei fehl, wird nichts geändert oder
  * gelöscht. Gibt [Ergebnis-Array|null, Fehler] zurück.
+ *
+ * $papierJa/$papierNein/$papierEnthaltung: von Hand gezählte Stimmen der
+ * Papier-Stimmkarten (siehe vote_pdf_papierkarte()) dieser Runde - werden zu
+ * den elektronischen Rohzahlen hinzuaddiert (ja_anzahl usw. enthalten damit
+ * immer die Gesamtsumme), zusätzlich aber auch separat in
+ * papier_ja/papier_nein/papier_enthaltung festgehalten, damit die Aufteilung
+ * nachträglich nachvollziehbar bleibt. 0 (Default) = keine Papier-Stimmen.
  */
-function vote_round_auswerten(PDO $pdo, int $roundId): array {
+function vote_round_auswerten(PDO $pdo, int $roundId, int $papierJa = 0, int $papierNein = 0, int $papierEnthaltung = 0): array {
     $round = vote_round_get($pdo, $roundId);
     if (!$round) return [null, 'Abstimmungsrunde nicht gefunden.'];
     if ($round['status'] !== 'geschlossen') return [null, 'Diese Abstimmungsrunde ist nicht abgeschlossen (erst "Abstimmung beenden").'];
     if (!empty($round['wahlgang_id'])) return [null, 'Dies ist eine Wahl - bitte über wahl_round_auswerten() auswerten (siehe wahl_functions.php).'];
 
-    $ergebnis = vote_round_ergebnis(vote_round_zaehlung($pdo, $roundId));
+    $zaehlung = vote_round_zaehlung($pdo, $roundId);
+    $ergebnis = vote_round_ergebnis([
+        'ja' => $zaehlung['ja'] + $papierJa,
+        'nein' => $zaehlung['nein'] + $papierNein,
+        'enthaltung' => $zaehlung['enthaltung'] + $papierEnthaltung,
+    ]);
     [$csvDatei, $fehler] = vote_round_csv_erzeugen($pdo, $roundId);
     if ($fehler !== '') return [null, $fehler];
 
-    $pdo->prepare("UPDATE mv_vote_rounds SET status = 'ausgewertet', ja_anzahl = ?, nein_anzahl = ?, enthaltung_anzahl = ?, csv_datei = ? WHERE round_id = ?")
-        ->execute([$ergebnis['ja'], $ergebnis['nein'], $ergebnis['enthaltung'], $csvDatei, $roundId]);
+    $pdo->prepare("UPDATE mv_vote_rounds SET status = 'ausgewertet', ja_anzahl = ?, nein_anzahl = ?, enthaltung_anzahl = ?, papier_ja = ?, papier_nein = ?, papier_enthaltung = ?, csv_datei = ? WHERE round_id = ?")
+        ->execute([$ergebnis['ja'], $ergebnis['nein'], $ergebnis['enthaltung'], $papierJa, $papierNein, $papierEnthaltung, $csvDatei, $roundId]);
+    $ergebnis['papier_ja'] = $papierJa;
+    $ergebnis['papier_nein'] = $papierNein;
+    $ergebnis['papier_enthaltung'] = $papierEnthaltung;
     $pdo->prepare('DELETE FROM mv_vote_ballots WHERE round_id = ?')->execute([$roundId]);
 
     return [$ergebnis, ''];

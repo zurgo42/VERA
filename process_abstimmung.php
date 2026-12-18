@@ -29,6 +29,16 @@ if (($_POST['aktion'] ?? '') === 'stimmkarten_loeschen') {
         mv_log($pdo, $jahr, $mitglied, 'Stimmkarten-Pool gelöscht', $anzahlVorher . ' Stimmkarte(n)');
         $_SESSION['admin_erfolg'] = 'Alle ' . $anzahlVorher . ' Stimmkarte(n) gelöscht.';
     }
+} elseif (($_POST['aktion'] ?? '') === 'papierkarten_erzeugen') {
+    $anzahl = (int)($_POST['anzahl'] ?? 0);
+    $titel = trim($config['vereinsname'] . ' – ' . $config['mv_bezeichnung'] . ' ' . $jahr);
+    [$datei, $fehler] = vote_papierkarten_erzeugen($jahr, $anzahl, $titel, (string)($config['logo_pfad'] ?? ''));
+    if ($fehler) {
+        $_SESSION['admin_fehler'] = $fehler;
+    } else {
+        mv_log($pdo, $jahr, $mitglied, 'Papier-Stimmkarten erzeugt', $anzahl . ' Papier-Stimmkarte(n), Datei ' . $datei);
+        $_SESSION['admin_erfolg'] = $anzahl . ' Papier-Stimmkarte(n) erzeugt (' . $datei . ', unten zum Herunterladen).';
+    }
 } else {
     $anzahl = (int)($_POST['anzahl'] ?? 0);
     // Dieselbe Titelzusammensetzung wie beamer_vorschau_render() ohne

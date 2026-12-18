@@ -179,7 +179,10 @@ switch ($aktion) {
 
     case 'abstimmung_beenden':
         $roundId = (int)($_POST['round_id'] ?? 0);
-        [$text, $fehler] = beamer_runde_beenden_und_auswerten($pdo, $projektId, $mitgliedLog, $roundId);
+        $papier_ja = max(0, (int)($_POST['papier_ja'] ?? 0));
+        $papier_nein = max(0, (int)($_POST['papier_nein'] ?? 0));
+        $papier_enthaltung = max(0, (int)($_POST['papier_enthaltung'] ?? 0));
+        [$text, $fehler] = beamer_runde_beenden_und_auswerten($pdo, $projektId, $mitgliedLog, $roundId, false, $papier_ja, $papier_nein, $papier_enthaltung);
         if ($fehler !== '') {
             $_SESSION['beam_fehler'] = $fehler;
         } else {
@@ -189,7 +192,10 @@ switch ($aktion) {
 
     case 'abstimmung_auswerten':
         $roundId = (int)($_POST['round_id'] ?? 0);
-        [$text, $fehler] = beamer_runde_ergebnis_auswerten($pdo, $projektId, $mitgliedLog, $roundId);
+        $papier_ja = max(0, (int)($_POST['papier_ja'] ?? 0));
+        $papier_nein = max(0, (int)($_POST['papier_nein'] ?? 0));
+        $papier_enthaltung = max(0, (int)($_POST['papier_enthaltung'] ?? 0));
+        [$text, $fehler] = beamer_runde_ergebnis_auswerten($pdo, $projektId, $mitgliedLog, $roundId, false, $papier_ja, $papier_nein, $papier_enthaltung);
         if ($fehler !== '') {
             $_SESSION['beam_fehler'] = $fehler;
         } else {
@@ -222,6 +228,21 @@ switch ($aktion) {
         } else {
             beam_log($pdo, $projektId, $rechte, 'Stimmkarten-Pool gelöscht');
             $_SESSION['beam_erfolg'] = 'Stimmkarten-Pool gelöscht.';
+        }
+        break;
+
+    case 'papierkarten_erzeugen':
+        $anzahl = (int)($_POST['anzahl'] ?? 0);
+        [$datei, $fehler] = vote_papierkarten_erzeugen($projektId, $anzahl, $projekt['titel']);
+        if ($fehler) {
+            $_SESSION['beam_fehler'] = $fehler;
+        } else {
+            beam_log($pdo, $projektId, $rechte, 'Papier-Stimmkarten erzeugt', $anzahl . ' Papier-Stimmkarte(n), Datei ' . $datei);
+            // Bewusst kein dauerhaftes Verzeichnis (siehe gleiche Begründung
+            // bei "stimmkarten_erzeugen" oben) - der Link hier gilt nur der
+            // gerade selbst erzeugten Datei.
+            $_SESSION['beam_erfolg_html'] = $anzahl . ' Papier-Stimmkarte(n) erzeugt: <a href="stimmkarten_pdf.php?datei='
+                . h(urlencode($datei)) . '">' . h($datei) . ' herunterladen</a>.';
         }
         break;
 }
