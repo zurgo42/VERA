@@ -457,7 +457,7 @@ function forumsbeitrag_anlegen(PDO $pdo, int $jahr, array $antrag, string $post_
     $text = '<blockquote>... in der Funktion als Admin der Seite <a href="' . h($basis_url) . '">' . h($seite) . '</a>:</blockquote>'
         . '<b><i>Antrag von ' . h(antragsteller_name($antrag)) . ':<br><br></i>' . h($antrag['Titeltext']) . '</b><br><br>'
         . format_antragstext($antrag['Text'])
-        . '<br><br><a href="' . h($antrag_url) . '">Link zum Antrag</a>';
+        . '<br><br><a href="' . h($antrag_url) . '">Link zum Antrag mit Stimmungsbild und Unterstützungsvotum</a>';
     $headers = "MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n";
     if (!@mail($post_adresse, $betreff, $text, $headers)) {
         return false;
