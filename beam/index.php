@@ -52,7 +52,7 @@ $projekte = ($rechte['eingeloggt'] && $rechte['darf_steuern']) ? beam_projekte_l
     </div>
 <?php elseif (!$rechte['darf_steuern']): ?>
     <div class="info-box fehler">
-        Keine Berechtigung für BEAM - dafür wird eine Funktionsstufe über 13 oder Admin-Rechte benötigt.
+        Keine Berechtigung für BEAM - dafür wird im aktuellen Versammlungsjahr die Rolle Redaktion, Technik oder Vorstand benötigt (oder Admin-Rechte).
     </div>
 <?php else: ?>
     <div class="card">
