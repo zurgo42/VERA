@@ -182,7 +182,8 @@ switch ($aktion) {
         $papier_ja = max(0, (int)($_POST['papier_ja'] ?? 0));
         $papier_nein = max(0, (int)($_POST['papier_nein'] ?? 0));
         $papier_enthaltung = max(0, (int)($_POST['papier_enthaltung'] ?? 0));
-        [$text, $fehler] = beamer_runde_beenden_und_auswerten($pdo, $projektId, $mitgliedLog, $roundId, false, $papier_ja, $papier_nein, $papier_enthaltung);
+        $papier_kandidat = papier_kandidat_eingabe_bereinigen($_POST['papier_kandidat'] ?? null);
+        [$text, $fehler] = beamer_runde_beenden_und_auswerten($pdo, $projektId, $mitgliedLog, $roundId, false, $papier_ja, $papier_nein, $papier_enthaltung, $papier_kandidat);
         if ($fehler !== '') {
             $_SESSION['beam_fehler'] = $fehler;
         } else {
@@ -195,7 +196,8 @@ switch ($aktion) {
         $papier_ja = max(0, (int)($_POST['papier_ja'] ?? 0));
         $papier_nein = max(0, (int)($_POST['papier_nein'] ?? 0));
         $papier_enthaltung = max(0, (int)($_POST['papier_enthaltung'] ?? 0));
-        [$text, $fehler] = beamer_runde_ergebnis_auswerten($pdo, $projektId, $mitgliedLog, $roundId, false, $papier_ja, $papier_nein, $papier_enthaltung);
+        $papier_kandidat = papier_kandidat_eingabe_bereinigen($_POST['papier_kandidat'] ?? null);
+        [$text, $fehler] = beamer_runde_ergebnis_auswerten($pdo, $projektId, $mitgliedLog, $roundId, false, $papier_ja, $papier_nein, $papier_enthaltung, $papier_kandidat);
         if ($fehler !== '') {
             $_SESSION['beam_fehler'] = $fehler;
         } else {

@@ -373,12 +373,7 @@ $basisUrl = beam_basis_url();
             <input type="hidden" name="projekt" value="<?= $projektId ?>">
             <input type="hidden" name="aktion" value="abstimmung_beenden">
             <input type="hidden" name="round_id" value="<?= (int)$vote_round['round_id'] ?>">
-            <?php if (!$ist_wahl): ?>
-                <span style="font-size:12px; color:var(--text-secondary); margin-right:6px;">Papier-Stimmen dazu:</span>
-                <label style="font-size:12px; margin-right:4px;">Für <input type="number" name="papier_ja" value="0" min="0" style="width:55px; padding:3px;"></label>
-                <label style="font-size:12px; margin-right:4px;">Gegen <input type="number" name="papier_nein" value="0" min="0" style="width:55px; padding:3px;"></label>
-                <label style="font-size:12px; margin-right:8px;">Enthaltung <input type="number" name="papier_enthaltung" value="0" min="0" style="width:55px; padding:3px;"></label>
-            <?php endif; ?>
+            <?php papier_stimmen_formularfelder($pdo, $vote_round); ?>
             <button type="submit" class="btn" style="padding:6px 12px; font-size:12.5px;"><?= $ist_wahl ? 'Wahl' : 'Abstimmung' ?> beenden</button>
         </form>
         <?php if ($vote_timer_auto_beenden_an && $bs_daten['vote_timer_rest'] !== null): ?>
@@ -430,12 +425,7 @@ $basisUrl = beam_basis_url();
             <input type="hidden" name="projekt" value="<?= $projektId ?>">
             <input type="hidden" name="aktion" value="abstimmung_auswerten">
             <input type="hidden" name="round_id" value="<?= (int)$vote_wartend['round_id'] ?>">
-            <?php if (!$ist_wahl): ?>
-                <span style="font-size:12px; color:var(--text-secondary); margin-right:6px;">Papier-Stimmen dazu:</span>
-                <label style="font-size:12px; margin-right:4px;">Für <input type="number" name="papier_ja" value="0" min="0" style="width:55px; padding:3px;"></label>
-                <label style="font-size:12px; margin-right:4px;">Gegen <input type="number" name="papier_nein" value="0" min="0" style="width:55px; padding:3px;"></label>
-                <label style="font-size:12px; margin-right:8px;">Enthaltung <input type="number" name="papier_enthaltung" value="0" min="0" style="width:55px; padding:3px;"></label>
-            <?php endif; ?>
+            <?php papier_stimmen_formularfelder($pdo, $vote_wartend); ?>
             <button type="submit" class="btn" style="padding:6px 12px; font-size:12.5px;">Auswerten</button>
         </form>
     <?php else: ?>

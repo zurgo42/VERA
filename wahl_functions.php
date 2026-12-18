@@ -285,6 +285,22 @@ function wahl_ergebnisse_tabelle_sicherstellen(PDO $pdo): void {
             // unkritisch, falls die Spalte zwischenzeitlich (Race) doch schon existiert.
         }
     }
+    // Papier-Stimmkarten (siehe abstimmung_functions.php: vote_pdf_papierkarte())
+    // - von Hand gezaehlte Stimmen je Kandidat:in, die bei der Auswertung
+    // (wahl_round_auswerten()) zu ja_anzahl/nein_anzahl/enthaltung_anzahl
+    // bzw. stimmen_anzahl hinzuaddiert werden. Hier zusaetzlich separat
+    // festgehalten, damit die Aufteilung elektronisch/Papier nachtraeglich
+    // nachvollziehbar bleibt. 0 = keine Papier-Stimmen fuer diese:n
+    // Kandidat:in bei dieser Runde.
+    foreach (['papier_ja', 'papier_nein', 'papier_enthaltung', 'papier_stimmen'] as $spalte) {
+        if (!spalte_existiert($pdo, 'mv_vote_wahlergebnisse', $spalte)) {
+            try {
+                $pdo->exec("ALTER TABLE mv_vote_wahlergebnisse ADD COLUMN $spalte INT NOT NULL DEFAULT 0");
+            } catch (PDOException $e) {
+                // unkritisch, falls die Spalte zwischenzeitlich (Race) doch schon existiert.
+            }
+        }
+    }
     $geprueft = true;
 }
 
@@ -470,6 +486,34 @@ function wahl_sitze_vergeben(array $zeilen, string $wertFeld, ?int $plaetze, flo
 }
 
 /**
+ * Bereinigt die POST-Eingabe des Formularfelds
+ * papier_kandidat[kandidat_id][ja|nein|enthaltung|stimme] (Papier-Stimmen je
+ * Kandidat:in bei der Rundenauswertung, siehe tab_beamersteuerung.php/
+ * beam/steuerung.php) zu nicht-negativen Ganzzahlen, fertig für
+ * wahl_round_auswerten(). Unbrauchbare Einträge (keine gültige
+ * Kandidat:innen-ID, kein Array) werden stillschweigend übersprungen.
+ */
+function papier_kandidat_eingabe_bereinigen($roh): array {
+    if (!is_array($roh)) {
+        return [];
+    }
+    $out = [];
+    foreach ($roh as $kid => $werte) {
+        $kid = (int)$kid;
+        if ($kid <= 0 || !is_array($werte)) {
+            continue;
+        }
+        $out[$kid] = [
+            'ja' => max(0, (int)($werte['ja'] ?? 0)),
+            'nein' => max(0, (int)($werte['nein'] ?? 0)),
+            'enthaltung' => max(0, (int)($werte['enthaltung'] ?? 0)),
+            'stimme' => max(0, (int)($werte['stimme'] ?? 0)),
+        ];
+    }
+    return $out;
+}
+
+/**
  * Wertet eine beendete Wahlrunde aus (Entsprechung zu vote_round_auswerten()
  * für die Ja/Nein/Enthaltung-Variante): zählt je Kandidat:in, ermittelt die
  * Gewählten je Modus, schreibt zuerst zuverlässig das CSV-Protokoll,
@@ -487,8 +531,15 @@ function wahl_sitze_vergeben(array $zeilen, string $wertFeld, ?int $plaetze, flo
  * Versammlung muss dann manuell entscheiden) - siehe wahl_sitze_vergeben().
  * Modus P (Präferenz): keine Sitzgrenze, keine/kein Gewählte:r - nur eine
  * Rangliste nach Stimmenzahl.
+ *
+ * $papierProKandidat: von Hand gezählte Stimmen der Papier-Stimmkarten
+ * (siehe abstimmung_functions.php: vote_pdf_papierkarte()) dieser Runde,
+ * kandidat_id => ['ja'=>n,'nein'=>n,'enthaltung'=>n,'stimme'=>n] (fehlende
+ * Schlüssel zählen als 0) - werden vor der Sitzvergabe zu den elektronischen
+ * Rohzahlen hinzuaddiert, zusätzlich aber auch separat in
+ * papier_ja/papier_nein/papier_enthaltung/papier_stimmen festgehalten.
  */
-function wahl_round_auswerten(PDO $pdo, int $roundId): array {
+function wahl_round_auswerten(PDO $pdo, int $roundId, array $papierProKandidat = []): array {
     wahl_stimmen_tabelle_sicherstellen($pdo);
     wahl_ergebnisse_tabelle_sicherstellen($pdo);
     $round = vote_round_get($pdo, $roundId);
@@ -515,6 +566,20 @@ function wahl_round_auswerten(PDO $pdo, int $roundId): array {
         $rohzahlen[$kid] ??= ['ja' => 0, 'nein' => 0, 'enthaltung' => 0, 'stimme' => 0];
         $rohzahlen[$kid][$r['votum'] ?? 'stimme'] = (int)$r['n'];
     }
+    $papierRohzahlen = []; // dieselbe Form wie $rohzahlen, aber nur die Papier-Anteile (fuer die separate Speicherung unten)
+    foreach ($papierProKandidat as $kid => $p) {
+        $kid = (int)$kid;
+        $papierRohzahlen[$kid] = [
+            'ja' => max(0, (int)($p['ja'] ?? 0)),
+            'nein' => max(0, (int)($p['nein'] ?? 0)),
+            'enthaltung' => max(0, (int)($p['enthaltung'] ?? 0)),
+            'stimme' => max(0, (int)($p['stimme'] ?? 0)),
+        ];
+        $rohzahlen[$kid] ??= ['ja' => 0, 'nein' => 0, 'enthaltung' => 0, 'stimme' => 0];
+        foreach ($papierRohzahlen[$kid] as $art => $n) {
+            $rohzahlen[$kid][$art] += $n;
+        }
+    }
 
     $modus = $wahlgang['modus'];
     $aemter = $wahlgang['anzahl_aemter'] !== null ? (int)$wahlgang['anzahl_aemter'] : null;
@@ -523,6 +588,7 @@ function wahl_round_auswerten(PDO $pdo, int $roundId): array {
     foreach ($wahlgang['kandidaten'] as $k) {
         $kid = (int)$k['id'];
         $z = $rohzahlen[$kid] ?? ['ja' => 0, 'nein' => 0, 'enthaltung' => 0, 'stimme' => 0];
+        $p = $papierRohzahlen[$kid] ?? ['ja' => 0, 'nein' => 0, 'enthaltung' => 0, 'stimme' => 0];
         $zeilen[] = [
             'kandidat_id' => $kid,
             'kandidat_name' => $k['name'],
@@ -530,6 +596,10 @@ function wahl_round_auswerten(PDO $pdo, int $roundId): array {
             'nein_anzahl' => $modus === 'A' ? $z['nein'] : null,
             'enthaltung_anzahl' => $modus === 'A' ? $z['enthaltung'] : null,
             'stimmen_anzahl' => $modus === 'A' ? null : $z['stimme'],
+            'papier_ja' => $p['ja'],
+            'papier_nein' => $p['nein'],
+            'papier_enthaltung' => $p['enthaltung'],
+            'papier_stimmen' => $p['stimme'],
             'delta' => $z['ja'] - $z['nein'],
         ];
     }
@@ -563,13 +633,14 @@ function wahl_round_auswerten(PDO $pdo, int $roundId): array {
     try {
         $pdo->prepare("UPDATE mv_vote_rounds SET status = 'ausgewertet', csv_datei = ? WHERE round_id = ?")->execute([$csvDatei, $roundId]);
         $insert = $pdo->prepare(
-            'INSERT INTO mv_vote_wahlergebnisse (round_id, kandidat_id, kandidat_name, ja_anzahl, nein_anzahl, enthaltung_anzahl, stimmen_anzahl, rang, gewaehlt, stimmengleichheit)
-             VALUES (?,?,?,?,?,?,?,?,?,?)'
+            'INSERT INTO mv_vote_wahlergebnisse (round_id, kandidat_id, kandidat_name, ja_anzahl, nein_anzahl, enthaltung_anzahl, stimmen_anzahl, papier_ja, papier_nein, papier_enthaltung, papier_stimmen, rang, gewaehlt, stimmengleichheit)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
         );
         foreach ($zeilen as $z) {
             $insert->execute([
                 $roundId, $z['kandidat_id'], $z['kandidat_name'],
                 $z['ja_anzahl'], $z['nein_anzahl'], $z['enthaltung_anzahl'], $z['stimmen_anzahl'],
+                $z['papier_ja'], $z['papier_nein'], $z['papier_enthaltung'], $z['papier_stimmen'],
                 $z['rang'], $z['gewaehlt'] ? 1 : 0, $z['stimmengleichheit'] ? 1 : 0,
             ]);
         }
@@ -610,14 +681,16 @@ function wahl_round_csv_erzeugen(PDO $pdo, array $round, array $wahlgang, array 
 
     fwrite($fh, '# Wahlgang: ' . str_replace([';', "\r", "\n"], ' ', $wahlgang['bezeichnung']) . ' (Modus ' . $wahlgang['modus'] . ")\n");
     if ($wahlgang['modus'] === 'A') {
-        fwrite($fh, "rang;kandidat;ja;nein;enthaltung;delta;gewaehlt;stimmengleichheit\n");
+        fwrite($fh, "rang;kandidat;ja;nein;enthaltung;davon_papier_ja;davon_papier_nein;davon_papier_enthaltung;delta;gewaehlt;stimmengleichheit\n");
         foreach ($ergebnisZeilen as $z) {
-            fwrite($fh, $z['rang'] . ';' . str_replace(';', ',', $z['kandidat_name']) . ';' . $z['ja_anzahl'] . ';' . $z['nein_anzahl'] . ';' . $z['enthaltung_anzahl'] . ';' . $z['delta'] . ';' . ($z['gewaehlt'] ? 'ja' : 'nein') . ';' . (!empty($z['stimmengleichheit']) ? 'ja' : 'nein') . "\n");
+            fwrite($fh, $z['rang'] . ';' . str_replace(';', ',', $z['kandidat_name']) . ';' . $z['ja_anzahl'] . ';' . $z['nein_anzahl'] . ';' . $z['enthaltung_anzahl']
+                . ';' . ($z['papier_ja'] ?? 0) . ';' . ($z['papier_nein'] ?? 0) . ';' . ($z['papier_enthaltung'] ?? 0)
+                . ';' . $z['delta'] . ';' . ($z['gewaehlt'] ? 'ja' : 'nein') . ';' . (!empty($z['stimmengleichheit']) ? 'ja' : 'nein') . "\n");
         }
     } else {
-        fwrite($fh, "rang;kandidat;stimmen;gewaehlt;stimmengleichheit\n");
+        fwrite($fh, "rang;kandidat;stimmen;davon_papier;gewaehlt;stimmengleichheit\n");
         foreach ($ergebnisZeilen as $z) {
-            fwrite($fh, $z['rang'] . ';' . str_replace(';', ',', $z['kandidat_name']) . ';' . $z['stimmen_anzahl'] . ';' . ($z['gewaehlt'] ? 'ja' : 'nein') . ';' . (!empty($z['stimmengleichheit']) ? 'ja' : 'nein') . "\n");
+            fwrite($fh, $z['rang'] . ';' . str_replace(';', ',', $z['kandidat_name']) . ';' . $z['stimmen_anzahl'] . ';' . ($z['papier_stimmen'] ?? 0) . ';' . ($z['gewaehlt'] ? 'ja' : 'nein') . ';' . (!empty($z['stimmengleichheit']) ? 'ja' : 'nein') . "\n");
         }
     }
 
