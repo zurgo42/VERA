@@ -3,7 +3,7 @@
  * index.php - Projektliste von BEAM (siehe dokumentation/BEAM.md): eigene
  * sowie, bei Admin-Rechten, alle Projekte; neue Projekte anlegen. Zugriff
  * setzt eine bestehende familienweite SSO-Sitzung voraus (kein eigenes
- * Login) und `aktiv > 13`/`is_admin` (siehe beam_aktuelle_rechte()).
+ * Login) und Rolle Redaktion/Technik/Vorstand oder `is_admin` (siehe beam_aktuelle_rechte()).
  */
 
 require_once __DIR__ . '/../session_config.php';
@@ -52,7 +52,7 @@ $projekte = ($rechte['eingeloggt'] && $rechte['darf_steuern']) ? beam_projekte_l
     </div>
 <?php elseif (!$rechte['darf_steuern']): ?>
     <div class="info-box fehler">
-        Keine Berechtigung für BEAM - dafür wird eine Funktionsstufe über 13 oder Admin-Rechte benötigt.
+        Keine Berechtigung für BEAM - dafür wird im aktuellen Versammlungsjahr die Rolle Redaktion, Technik oder Vorstand benötigt (oder Admin-Rechte).
     </div>
 <?php else: ?>
     <div class="card">

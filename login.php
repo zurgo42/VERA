@@ -86,6 +86,8 @@ if ($demo_aktiv && isset($_GET['demo_mnr'])) {
             // die Admin-Demo-Figur auch nach einem versehentlichen
             // Rechte-Entzug zuverlaessig admin-faehig bleibt.
             $pdo->prepare('UPDATE `mvmitglieder_' . (int)$jahr . '` SET Red = 9 WHERE MNr = ?')->execute([$demo_mnr]);
+            mvrollen_sicherstellen($pdo, (int)$jahr);
+            $pdo->prepare('INSERT IGNORE INTO mvrollen (jahr, MNr, rolle) VALUES (?, ?, 9)')->execute([(int)$jahr, $demo_mnr]);
         }
         $_SESSION['login_mnr'] = $demo_mnr;
         familiensession_mnr_spiegeln($pdo, $config, $demo_mnr); // MISS/KONA/KAND sollen dieselbe Demo-Person sehen

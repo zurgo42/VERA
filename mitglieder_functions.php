@@ -140,7 +140,7 @@ function mitglied_finden_oder_anlegen(PDO $pdo, int $jahr, string $mnr, ?array $
     $stmt->execute([$mnr]);
     $mitglied = $stmt->fetch();
     if ($mitglied !== false) {
-        return [$mitglied, false];
+        return [mitglied_rollen_anreichern($pdo, $jahr, $mitglied), false];
     }
 
     $daten = mitgliederquelle_abfragen($pdo, $mnr, get_config($pdo));
@@ -157,7 +157,7 @@ function mitglied_finden_oder_anlegen(PDO $pdo, int $jahr, string $mnr, ?array $
     ]));
 
     $stmt->execute([$mnr]);
-    return [$stmt->fetch(), true];
+    return [mitglied_rollen_anreichern($pdo, $jahr, $stmt->fetch()), true];
 }
 
 /**
@@ -212,7 +212,7 @@ function mvmitglieder_eintrag_loeschen_falls_verwaist(PDO $pdo, int $jahr, strin
     if (trim(($eintrag['Vorname'] ?? '') . ($eintrag['Name'] ?? '')) !== '') {
         return false;
     }
-    if ((int)($eintrag['Red'] ?? 0) !== 0 || !empty($eintrag['Vorstand'])) {
+    if ((int)($eintrag['Red'] ?? 0) !== 0 || !empty($eintrag['Vorstand']) || mv_rollen_der_person($pdo, $jahr, $mnr) !== []) {
         return false;
     }
 
@@ -285,7 +285,7 @@ function ist_redaktion_im_neuesten_jahr(PDO $pdo): bool {
     $stmt = $pdo->prepare('SELECT Red FROM `mvmitglieder_' . $jahr . '` WHERE MNr = ? LIMIT 1');
     $stmt->execute([$mnr]);
     $row = $stmt->fetch();
-    return $row !== false && (int)$row['Red'] === 9;
+    return $row !== false && in_array(9, mv_rollen_der_person($pdo, $jahr, $mnr, (int)$row['Red']), true);
 }
 
 /**
@@ -316,8 +316,13 @@ function antrag_ziel_mitglied_ermitteln(PDO $pdo, int $jahr, array $mitglied, bo
 function get_redaktion_mailadressen(PDO $pdo, int $jahr): array {
     mvmitglieder_tabelle_sicherstellen($pdo, $jahr);
     $tabelle = 'mvmitglieder_' . $jahr;
-    $stmt = $pdo->prepare("SELECT Mail FROM `$tabelle` WHERE Red = 9 AND Mail IS NOT NULL AND Mail <> ''");
-    $stmt->execute();
+    if (mvrollen_sicherstellen($pdo, $jahr)) {
+        $stmt = $pdo->prepare("SELECT m.Mail FROM `$tabelle` m JOIN mvrollen r ON r.MNr = m.MNr AND r.jahr = ? AND r.rolle = 9 WHERE m.Mail IS NOT NULL AND m.Mail <> ''");
+        $stmt->execute([$jahr]);
+    } else {
+        $stmt = $pdo->prepare("SELECT Mail FROM `$tabelle` WHERE Red = 9 AND Mail IS NOT NULL AND Mail <> ''");
+        $stmt->execute();
+    }
     return array_column($stmt->fetchAll(), 'Mail');
 }
 
@@ -379,4 +384,94 @@ function mitglied_anwesenheit_simulieren(PDO $pdo, int $jahr, array $config, arr
         "UPDATE `$tabelle` SET AnwesendSeit = NOW(), AnwesendArt = 'simuliert' WHERE MNr = ? AND AnwesendSeit IS NULL"
     );
     $stmt->execute([$mitglied['MNr']]);
+}
+
+// ============================================
+// ROLLEN PRO VERSAMMLUNGSJAHR (mehrere je Person)
+// ============================================
+// Bisher stand die Rolle exklusiv im Feld mvmitglieder_<jahr>.Red. Jetzt
+// kann eine Person mehrere Rollen gleichzeitig haben (z. B. Technik UND
+// Protokollfuehrung); sie gelten nur fuer das jeweilige Versammlungsjahr
+// (Tabelle mvrollen: jahr, MNr, rolle). Rollen-Nummern wie get_rollen().
+// Das Feld Red bleibt als Altwert erhalten (hoechste Rolle) und wird beim
+// Setzen mitgefuehrt; Vorstand bleibt das eigene Feld mvmitglieder.Vorstand.
+// Nicht rollenabhaengig: is_admin (global, svmembers).
+
+/** Legt mvrollen an (Selbstheilung) und uebernimmt einmalig je Jahr die Altwerte aus Red. Gibt false zurueck, wenn die Tabelle fehlt. */
+function mvrollen_sicherstellen(PDO $pdo, int $jahr): bool {
+    static $geprueft = [];
+    if (isset($geprueft[$jahr])) {
+        return $geprueft[$jahr];
+    }
+    try {
+        if (selbstheilung_aktiv()) {
+            $pdo->exec(
+                "CREATE TABLE IF NOT EXISTS mvrollen (
+                    jahr INT NOT NULL, MNr VARCHAR(12) NOT NULL, rolle INT NOT NULL,
+                    PRIMARY KEY (jahr, MNr, rolle)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+            );
+        }
+        // rolle = -1: Merker "Altwerte aus Red fuer dieses Jahr schon uebernommen"
+        $stmt = $pdo->prepare('SELECT 1 FROM mvrollen WHERE jahr = ? AND rolle = -1 LIMIT 1');
+        $stmt->execute([$jahr]);
+        if (!$stmt->fetch() && selbstheilung_aktiv()) {
+            mvmitglieder_tabelle_sicherstellen($pdo, $jahr);
+            $pdo->prepare('INSERT IGNORE INTO mvrollen (jahr, MNr, rolle) SELECT ?, MNr, Red FROM `mvmitglieder_' . $jahr . '` WHERE Red <> 0')->execute([$jahr]);
+            $pdo->prepare('INSERT IGNORE INTO mvrollen (jahr, MNr, rolle) VALUES (?, ?, -1)')->execute([$jahr, '']);
+        }
+        return $geprueft[$jahr] = true;
+    } catch (PDOException $e) {
+        return $geprueft[$jahr] = false;
+    }
+}
+
+/** Rollen-Nummern der Person im Jahr (ohne Merker); faellt ohne Tabelle auf das Altfeld Red zurueck. */
+function mv_rollen_der_person(PDO $pdo, int $jahr, string $mnr, int $red_alt = 0): array {
+    if ($mnr !== '' && mvrollen_sicherstellen($pdo, $jahr)) {
+        $stmt = $pdo->prepare('SELECT rolle FROM mvrollen WHERE jahr = ? AND MNr = ? AND rolle > 0 ORDER BY rolle');
+        $stmt->execute([$jahr, $mnr]);
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+    return $red_alt > 0 ? [$red_alt] : [];
+}
+
+/** Setzt die Rollen der Person im Jahr neu (nur bekannte Rollen) und fuehrt Red mit. */
+function mv_rollen_setzen(PDO $pdo, int $jahr, string $mnr, array $rollen): void {
+    $erlaubt = array_filter(array_keys(get_rollen()), fn($r) => $r > 0);
+    $rollen = array_values(array_unique(array_filter(array_map('intval', $rollen), fn($r) => in_array($r, $erlaubt, true))));
+    mvrollen_sicherstellen($pdo, $jahr);
+    $pdo->prepare('DELETE FROM mvrollen WHERE jahr = ? AND MNr = ? AND rolle > 0')->execute([$jahr, $mnr]);
+    $ins = $pdo->prepare('INSERT INTO mvrollen (jahr, MNr, rolle) VALUES (?, ?, ?)');
+    foreach ($rollen as $r) {
+        $ins->execute([$jahr, $mnr, $r]);
+    }
+    $pdo->prepare('UPDATE `mvmitglieder_' . $jahr . '` SET Red = ? WHERE MNr = ?')->execute([$rollen ? max($rollen) : 0, $mnr]);
+}
+
+/** Ergaenzt den Mitgliedsdatensatz um 'Rollen' (Liste) und 'is_admin' (svmembers, global). */
+function mitglied_rollen_anreichern(PDO $pdo, int $jahr, array $mitglied): array {
+    $mnr = (string)($mitglied['MNr'] ?? '');
+    $mitglied['Rollen'] = mv_rollen_der_person($pdo, $jahr, $mnr, (int)($mitglied['Red'] ?? 0));
+    $mitglied['is_admin'] = false;
+    if ($mnr !== '') {
+        try {
+            $stmt = $pdo->prepare('SELECT is_admin FROM svmembers WHERE membership_number = ? LIMIT 1');
+            $stmt->execute([$mnr]);
+            $row = $stmt->fetch();
+            $mitglied['is_admin'] = $row && !empty($row['is_admin']);
+        } catch (PDOException $e) {
+            // keine svmembers in dieser Installation
+        }
+    }
+    return $mitglied;
+}
+
+/** Hat die Person (Datensatz mit 'Rollen') mindestens eine der Rollen? */
+function mitglied_hat_rolle(?array $mitglied, array $rollen): bool {
+    if ($mitglied === null) {
+        return false;
+    }
+    $eigene = $mitglied['Rollen'] ?? (((int)($mitglied['Red'] ?? 0)) > 0 ? [(int)$mitglied['Red']] : []);
+    return (bool)array_intersect($rollen, $eigene);
 }
