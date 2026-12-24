@@ -36,30 +36,53 @@ if (($config['mitglieder_quelle'] ?? 'ldap') === 'tabelle') {
     <?php unset($_SESSION['admin_fehler']); ?>
 <?php endif; ?>
 
-<div class="menu-grid" style="margin-bottom:20px;">
-    <?php foreach ($bereiche as $key => $b): ?>
-        <a class="menu-tile" href="<?= $b['fertig'] ? ('?tab=admin&bereich=' . $key) : '#' ?>"
-           style="<?= $bereich === $key ? 'border-color:var(--primary);' : '' ?> <?= $b['fertig'] ? '' : 'opacity:.5; cursor:default;' ?>"
-           <?= $b['fertig'] ? '' : 'onclick="return false;"' ?>>
-            <span class="icon"><?= $b['icon'] ?></span>
-            <span class="label"><?= h($b['label']) ?><?= $b['fertig'] ? '' : ' (bald)' ?></span>
-        </a>
-    <?php endforeach; ?>
-    <!-- Bewusst kein $bereiche-Eintrag: wartung_umschalten.php ist eine
-         eigenstaendige Seite mit eigener Passwort-Pruefung (kein
-         Redaktions-Login, keine Datenbank noetig - siehe dort), kein
-         einbettbares tab_*.php-Fragment. Oeffnet daher in einem neuen Tab,
-         statt die Admin-Seite zu verlassen. -->
-    <a class="menu-tile" href="wartung_umschalten.php" target="_blank" rel="noopener">
-        <span class="icon">🚧</span>
-        <span class="label">Wartungsmodus</span>
-    </a>
-</div>
-
+<?php
+// Gruppen der Navigation (Schluessel aus $bereiche; fehlende, z.B. mitgliederstamm, werden uebersprungen)
+$gruppen = [
+    '📅 Tagesgeschäft' => ['termine', 'abstimmung', 'wahlgaenge', 'anwesenheit'],
+    '🏛️ Aufbau und Rechte' => ['rechte', 'vorgaben', 'reihenfolge', 'mitgliederstamm'],
+    '🗓️ Jahr und System' => ['jahr', 'protokoll', 'backup'],
+];
+if ($bereich === '' || !isset($bereiche[$bereich])) $bereich = '';
+?>
+<style>
+.adm-wrap { display:flex; gap:22px; align-items:flex-start; }
+.adm-nav { flex:0 0 230px; position:sticky; top:10px; }
+.adm-nav-select { display:none; width:100%; padding:10px; font-size:15px; margin-bottom:14px; }
+.adm-nav-liste { background:var(--bg-primary,#fff); border:1px solid var(--border-color,#ddd); border-radius:10px; padding:6px 0 10px; }
+.adm-nav-gruppe { font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:#888; padding:10px 14px 3px; }
+.adm-nav-link { display:block; padding:5px 14px 5px 22px; text-decoration:none; font-size:14px; border-left:3px solid transparent; color:var(--primary,#005596); }
+.adm-nav-link.aktiv { background:rgba(0,0,0,.06); border-left-color:var(--primary,#005596); font-weight:600; }
+.adm-inhalt { flex:1; min-width:0; overflow-x:auto; }
+@media (max-width:760px) { .adm-wrap { display:block; } .adm-nav { position:static; } .adm-nav-select { display:block; } .adm-nav-liste { display:none; } }
+</style>
+<div class="adm-wrap"><nav class="adm-nav">
+    <select class="adm-nav-select" onchange="if(this.value){location.href=this.value;}">
+        <option value="?tab=admin">– Bereich wählen –</option>
+        <?php foreach ($gruppen as $gt => $keys): ?><optgroup label="<?= h($gt) ?>">
+            <?php foreach ($keys as $k): if (!isset($bereiche[$k])) continue; ?>
+                <option value="?tab=admin&amp;bereich=<?= h($k) ?>"<?= $bereich === $k ? ' selected' : '' ?>><?= h($bereiche[$k]['label']) ?></option>
+            <?php endforeach; ?></optgroup>
+        <?php endforeach; ?>
+        <option value="wartung_umschalten.php">🚧 Wartungsmodus</option>
+    </select>
+    <div class="adm-nav-liste">
+        <?php foreach ($gruppen as $gt => $keys): ?>
+            <div class="adm-nav-gruppe"><?= h($gt) ?></div>
+            <?php foreach ($keys as $k): if (!isset($bereiche[$k])) continue; ?>
+                <a class="adm-nav-link<?= $bereich === $k ? ' aktiv' : '' ?>" href="?tab=admin&amp;bereich=<?= h($k) ?>"><?= h($bereiche[$k]['label']) ?></a>
+            <?php endforeach; ?>
+        <?php endforeach; ?>
+        <!-- wartung_umschalten.php ist eine eigenstaendige Seite mit eigener Passwort-Pruefung, oeffnet daher in neuem Tab -->
+        <a class="adm-nav-link" href="wartung_umschalten.php" target="_blank" rel="noopener">🚧 Wartungsmodus</a>
+    </div>
+</nav><div class="adm-inhalt">
+<?php if ($bereich === ''): ?><div class="info-box">Bitte links einen Bereich wählen.</div><?php endif; ?>
 <?php
 $unterseite = __DIR__ . '/tab_' . $bereich . '.php';
 if ($bereich !== '' && isset($bereiche[$bereich]) && $bereiche[$bereich]['fertig'] && is_file($unterseite)) {
     include $unterseite;
 }
 ?>
+</div></div>
 </div>
