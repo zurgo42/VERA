@@ -36,7 +36,7 @@ define('LDAP_BASE_DN',   'ou=members,dc=example,dc=org');                // Such
 // nicht erneut abgefragt.
 // Die Freischaltung gilt 30 Minuten. In der Demo (demo_modus_aktiv) sind Aenderungen im Admin-Bereich
 // ohne dieses Passwort nie moeglich; sonst schuetzt es Rechte, Vorgaben, Jahr und Mitgliederstamm.
-// define('SYSTEM_ADMIN_PASSWORD', 'xxx');
+define('SYSTEM_ADMIN_PASSWORD', '');   // leer = gesperrt; fuer Produktivbetrieb und Demo ein eigenes Passwort setzen
 
 // Fusszeile (Copyright/Impressum/Datenschutz) - wie bei Sitzungsverwaltung
 // (KONA) und Mitgliederverwaltung (MISS), ebenfalls optional. FOOTER_COPYRIGHT
