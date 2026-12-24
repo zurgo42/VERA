@@ -79,6 +79,7 @@ if ($bereich === '' || !isset($bereiche[$bereich])) $bereich = '';
 </nav><div class="adm-inhalt">
 <?php if ($bereich === ''): ?><div class="info-box">Bitte links einen Bereich wählen.</div><?php endif; ?>
 <?php
+if ($bereich !== '' && isset($bereiche[$bereich])) echo admin_sperrleiste_html($bereich, $config);
 $unterseite = __DIR__ . '/tab_' . $bereich . '.php';
 if ($bereich !== '' && isset($bereiche[$bereich]) && $bereiche[$bereich]['fertig'] && is_file($unterseite)) {
     include $unterseite;

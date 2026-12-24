@@ -176,6 +176,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $active_tab === 'beschluesse' && $i
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $active_tab === 'admin' && $ist_redaktion) {
     $bereich = $_POST['bereich'] ?? ($_GET['bereich'] ?? '');
+    // System-Passwort: Freischalten, und Aenderungen in gesperrten Bereichen abweisen (Demo: alle)
+    if (isset($_POST['syspw_unlock'])) {
+        if (system_admin_passwort_pruefen((string)($_POST['admin_passwort'] ?? ''))) {
+            $_SESSION['admin_erfolg'] = 'Freigeschaltet für 30 Minuten.';
+        } else {
+            $_SESSION['admin_fehler'] = 'System-Passwort falsch.';
+        }
+        header('Location: ?tab=admin&bereich=' . urlencode((string)$bereich));
+        exit;
+    }
+    if ($bereich !== 'demo_daten' && admin_aenderung_gesperrt((string)$bereich, $config)) {
+        $_SESSION['admin_fehler'] = 'Änderung nicht gespeichert: Dafür ist das System-Passwort nötig.';
+        header('Location: ?tab=admin&bereich=' . urlencode((string)$bereich));
+        exit;
+    }
     if ($bereich === 'rechte' && is_file(__DIR__ . '/process_rechte.php')) {
         require __DIR__ . '/process_rechte.php';
     }
