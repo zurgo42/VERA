@@ -198,7 +198,33 @@ function csrf_check(): void {
  * Rest der Sitzung bestehen (kein erneutes Abfragen bei jedem Aufruf).
  */
 function system_admin_authentifiziert(): bool {
-    return !empty($_SESSION['system_admin_authenticated']);
+    // Freischaltung gilt 30 Minuten (frueher: bis Sitzungsende; 'true' aus alten Sitzungen zaehlt als abgelaufen)
+    $t = $_SESSION['system_admin_authenticated'] ?? 0;
+    return is_int($t) && $t > 1000000 && time() - $t <= 1800;
+}
+
+/**
+ * Sind Aenderungen im Admin-Bereich $bereich ohne System-Passwort gesperrt?
+ * Demo (demo_modus_aktiv): jeder Admin-Bereich - sonst koennte jeder Besucher die Demo dauerhaft veraendern.
+ * Sonst nur Rechte, Vorgaben, Jahr, Mitgliederstamm - und nur, wenn SYSTEM_ADMIN_PASSWORD gesetzt ist.
+ */
+function admin_aenderung_gesperrt(string $bereich, array $config): bool {
+    if (system_admin_authentifiziert()) return false;
+    if (($config['demo_modus_aktiv'] ?? '0') === '1') return true;
+    if (!defined('SYSTEM_ADMIN_PASSWORD') || SYSTEM_ADMIN_PASSWORD === '') return false;
+    return in_array($bereich, ['rechte', 'vorgaben', 'jahr', 'mitgliederstamm'], true);
+}
+
+/** Leiste "Nur Ansicht" mit Passwortfeld (leer, wenn nichts gesperrt ist). */
+function admin_sperrleiste_html(string $bereich, array $config): string {
+    if (!admin_aenderung_gesperrt($bereich, $config)) return '';
+    $h = '<div class="info-box" style="border-left-color:#ffc107;"><strong>🔒 Nur Ansicht.</strong> Zum Ändern bitte das System-Passwort eingeben (danach 30 Minuten ohne erneute Eingabe).';
+    if (!defined('SYSTEM_ADMIN_PASSWORD') || SYSTEM_ADMIN_PASSWORD === '') {
+        return $h . '<br>Es ist kein System-Passwort eingerichtet (SYSTEM_ADMIN_PASSWORD in der config.php).</div>';
+    }
+    return $h . '<form method="post" action="?tab=admin&amp;bereich=' . h($bereich) . '" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">'
+        . '<input type="hidden" name="syspw_unlock" value="1"><input type="password" name="admin_passwort" placeholder="System-Passwort" autocomplete="off" required style="flex:1;min-width:200px;padding:6px 8px;">'
+        . '<button type="submit">🔓 Freischalten</button></form></div>';
 }
 
 /**
@@ -214,7 +240,7 @@ function system_admin_passwort_pruefen(string $eingabe): bool {
         return false;
     }
     if ($eingabe !== '' && hash_equals(SYSTEM_ADMIN_PASSWORD, $eingabe)) {
-        $_SESSION['system_admin_authenticated'] = true;
+        $_SESSION['system_admin_authenticated'] = time();
         return true;
     }
     return false;

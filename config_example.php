@@ -34,6 +34,8 @@ define('LDAP_BASE_DN',   'ou=members,dc=example,dc=org');                // Such
 // (MISS). Ohne gesetzte Konstante bleibt die Funktion gesperrt. Einmal pro
 // Browser-Sitzung richtig eingegeben, wird es fuer den Rest der Sitzung
 // nicht erneut abgefragt.
+// Die Freischaltung gilt 30 Minuten. In der Demo (demo_modus_aktiv) sind Aenderungen im Admin-Bereich
+// ohne dieses Passwort nie moeglich; sonst schuetzt es Rechte, Vorgaben, Jahr und Mitgliederstamm.
 // define('SYSTEM_ADMIN_PASSWORD', 'xxx');
 
 // Fusszeile (Copyright/Impressum/Datenschutz) - wie bei Sitzungsverwaltung
