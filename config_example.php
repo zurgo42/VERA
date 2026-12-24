@@ -31,12 +31,10 @@ define('LDAP_BASE_DN',   'ou=members,dc=example,dc=org');                // Such
 // "Demo-Daten einspielen" unter Vereinsspezifische Vorgaben - loescht dabei
 // unwiderruflich alle Antraege/die Tagesordnung des Jahres) - wie bei den
 // Schwesterprojekten Sitzungsverwaltung (KONA) und Mitgliederverwaltung
-// (MISS). Ohne gesetzte Konstante bleibt die Funktion gesperrt. Einmal pro
-// Browser-Sitzung richtig eingegeben, wird es fuer den Rest der Sitzung
-// nicht erneut abgefragt.
-// Die Freischaltung gilt 30 Minuten. In der Demo (demo_modus_aktiv) sind Aenderungen im Admin-Bereich
+// (MISS). Ohne gesetzte Konstante bleibt die Funktion gesperrt.
+// Die Freischaltung gilt nach richtiger Eingabe 30 Minuten. In der Demo (demo_modus_aktiv) sind Aenderungen im Admin-Bereich
 // ohne dieses Passwort nie moeglich; sonst schuetzt es Rechte, Vorgaben, Jahr und Mitgliederstamm.
-// define('SYSTEM_ADMIN_PASSWORD', 'xxx');
+define('SYSTEM_ADMIN_PASSWORD', '');   // leer = gesperrt; fuer Produktivbetrieb und Demo ein eigenes Passwort setzen
 
 // Fusszeile (Copyright/Impressum/Datenschutz) - wie bei Sitzungsverwaltung
 // (KONA) und Mitgliederverwaltung (MISS), ebenfalls optional. FOOTER_COPYRIGHT
