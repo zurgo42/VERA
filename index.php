@@ -336,6 +336,7 @@ $favicon_pfad = trim($config['favicon_pfad'] ?? '');
     <?php endif; ?>
     <div class="content">
         <?php
+        if ($active_tab === 'tagesordnung' && $mitglied) echo uebersicht_satz_html($mitglied, $config);
         $tab_datei = __DIR__ . '/tab_' . $active_tab . '.php';
         if (is_file($tab_datei)) {
             include $tab_datei;
