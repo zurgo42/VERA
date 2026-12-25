@@ -294,3 +294,26 @@ function get_nav_items(): array {
         'admin'             => ['icon' => '🔐', 'label' => 'Admin-Funktionen',         'redaktion' => true],
     ];
 }
+
+/**
+ * Freundlicher Einstiegssatz auf der Startseite: Anrede, dann was auf Aufmerksamkeit wartet (Stichwörter sind Links).
+ * Leer, solange nichts ansteht (die Startseite soll nicht mit einem Dauer-Hinweis belegt werden).
+ */
+function uebersicht_satz_html(array $mitglied, array $config): string
+{
+    $t = [];   // [Text mit <strong>Stichwort</strong>, Adresse]
+    if (($config['hybride_versammlung_aktiv'] ?? '0') === '1') {
+        $form = $mitglied['Teilnahmeform'] ?? null;
+        if ($form === null || $form === '') {
+            $t[] = ['die <strong>Teilnahmeform</strong> (vor Ort oder online) ist noch nicht gewählt', 'teilnahmeform.php'];
+        } elseif ($form === 'online') {
+            $t[] = ['zum Abstimmen geht es zum <strong>Online-Abstimmen</strong>', 'online_abstimmen.php'];
+        }
+    }
+    if (!$t) return '';
+    $name = trim((string)($mitglied['Vorname'] ?? ''));
+    $anrede = 'Hallo' . ($name !== '' ? ' ' . h($name) : '') . ',';
+    $teile = array_map(fn($x) => preg_replace('#<strong>(.*?)</strong>#', '<a href="' . h($x[1]) . '" style="font-weight:600;">$1</a>', $x[0]), $t);
+    $letzte = array_pop($teile);
+    return '<div class="info-box"><strong>' . $anrede . '</strong> ein paar Themen warten auf deine Aufmerksamkeit: ' . ($teile ? implode(', ', $teile) . ' und ' . $letzte : $letzte) . '.</div>';
+}
